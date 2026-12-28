@@ -90,3 +90,19 @@ test("text stays readable and edges visible on both the page and surfaces", () =
     }
   }
 });
+
+test("on-fill text keeps 4.5:1 contrast on its role fill", () => {
+  for (const { palette, mode, t } of cases) {
+    for (const [name, pair] of Object.entries(t)) {
+      if (!name.endsWith("-on")) continue;
+      const role = name.slice(0, -3);
+      const fill = t[role];
+      assert.ok(fill, `${palette} ${mode}: missing --clay-${role} for --clay-${name}`);
+      const ratio = contrast(pair[mode], fill[mode]);
+      assert.ok(
+        ratio >= 4.5,
+        `${palette} ${mode}: --clay-${name} on --clay-${role} is ${ratio.toFixed(2)}:1`,
+      );
+    }
+  }
+});

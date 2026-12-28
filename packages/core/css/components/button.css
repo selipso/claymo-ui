@@ -50,13 +50,17 @@
   box-shadow: none;
   color: var(--c-ink);
 }
-.clay-button[data-variant="text"]:is(:hover, :focus-visible):not(
-    :disabled,
-    [aria-disabled="true"]
-  ) {
+.clay-button[data-variant="text"]:focus-visible:not(:disabled, [aria-disabled="true"]) {
   background: var(--clay-surface);
   --clay-color: var(--clay-surface);
   box-shadow: var(--clay-raised);
+}
+@media (hover: hover) {
+  .clay-button[data-variant="text"]:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--clay-surface);
+    --clay-color: var(--clay-surface);
+    box-shadow: var(--clay-raised);
+  }
 }
 .clay-button[data-variant="text"]:active:not(:disabled, [aria-disabled="true"]) {
   box-shadow: var(--clay-pressed);

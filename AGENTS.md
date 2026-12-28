@@ -36,6 +36,7 @@ While you work, run one workspace: `npm test -w @claymo/core`, `npm run check -w
 | `apps/playground`                 | The site. `src/examples` and `src/pages/examples` are generated                                     |
 | `docs/`                           | Guides, rendered on the site                                                                        |
 | `fixtures/`                       | Apps that install the packed tarballs                                                               |
+| `v1-roadmap.md`                   | v1.0 milestone plan, cross-platform architecture, and implementation status tracker                 |
 
 Inside `reference/`: `*.json` has shared props plus the Astro and Svelte bridges, `solid/*.js` the Solid bridge, `guidance.json` when to use what, `principles.json` design rules, `recipes/` complete views, `theme.json` palettes and motion.
 
@@ -51,6 +52,10 @@ Inside `reference/`: `*.json` has shared props plus the Astro and Svelte bridges
 8. **Motion reads `--clay-motion-*`** and stops under `prefers-reduced-motion`.
 9. **Values are JSON.** Dates are ISO strings, events report values, not DOM nodes or framework objects.
 10. **Core is dependency-free at runtime** (fonts aside) and uses erasable TypeScript with `.ts` import extensions.
+
+## Deciding what to implement
+
+Read [v1-roadmap.md](v1-roadmap.md) before starting new features, platform work, or components. Use its Status Tracker and Milestone Dependency Order to pick the next slice, follow the specified file map, tokens, and API contracts for that milestone, and update its Status Tracker as milestones progress.
 
 ## Add a component
 

@@ -61,6 +61,7 @@
   transition-property: transform, box-shadow, background-color, border-color, color;
   transition-duration: var(--clay-motion-duration);
   transition-timing-function: var(--clay-motion-easing);
+  touch-action: manipulation;
 }
 
 /* Puffy "squircle" corners where supported (Chromium 139+). Elsewhere the
@@ -72,11 +73,14 @@
   }
 }
 
-/* Interactive states. :where() keeps specificity low so component CSS can override. */
-:is(.clay[data-clay-interactive], .clay-checkbox, .clay-radio, .clay-switch):where(
-    :not(:disabled, [aria-disabled="true"], [data-disabled])
-  ):hover {
-  --clay-elevation: var(--clay-motion-hover-elevation);
+/* Interactive states. :where() keeps specificity low so component CSS can override.
+ * Hover effects are gated behind (hover: hover) so touch WebViews never stick elevated after a tap. */
+@media (hover: hover) {
+  :is(.clay[data-clay-interactive], .clay-checkbox, .clay-radio, .clay-switch):where(
+      :not(:disabled, [aria-disabled="true"], [data-disabled])
+    ):hover {
+    --clay-elevation: var(--clay-motion-hover-elevation);
+  }
 }
 .clay[data-clay-interactive]:where(
     :not(:disabled, [aria-disabled="true"], [data-disabled])
@@ -89,12 +93,14 @@
   ):active {
   transition-duration: var(--clay-motion-duration-press);
 }
-@media (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
   :is(.clay[data-clay-interactive], .clay-checkbox, .clay-radio, .clay-switch):where(
       :not(:disabled, [aria-disabled="true"], [data-disabled])
     ):hover {
     transform: translateY(var(--clay-motion-hover-y)) scale(var(--clay-motion-hover-scale));
   }
+}
+@media (prefers-reduced-motion: no-preference) {
   :is(.clay[data-clay-interactive], .clay-checkbox, .clay-radio, .clay-switch):where(
       :not(:disabled, [aria-disabled="true"], [data-disabled])
     ):active {

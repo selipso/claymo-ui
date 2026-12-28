@@ -53,6 +53,7 @@
   {:else}
     <Button
       class="clay-menu__trigger"
+      icon={false}
       {variant}
       color={color ?? menuDefaults.color}
       {size}

@@ -1,9 +1,9 @@
 <script lang="ts">
   import { onMount, setContext, untrack } from "svelte";
-  import { on } from "svelte/events";
   import type { Snippet } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
   import type { MotionPreset } from "@claymo/core";
+  import { afterFormReset } from "@claymo/core/behavior/input";
   import type { RadioGroupOption } from "@claymo/core/input";
   import FormControlLabel from "./FormControlLabel.svelte";
   import Radio from "./Radio.svelte";
@@ -63,26 +63,22 @@
 
   // Radio inputs reset natively. Keep the group's state in sync, including controls
   // associated with a non-ancestor form via the native `form` attribute and Shadow DOM.
-  onMount(() => {
-    const target = root.getRootNode();
-    return on(
-      target,
-      "reset",
-      (event) => {
-        if (event.defaultPrevented) return;
-        for (const input of root.querySelectorAll<HTMLInputElement>("[data-clay-radio-member]")) {
-          if (input.form !== event.target || input.closest(".clay-radio-group") !== root) continue;
-          setTimeout(() => {
-            if (event.defaultPrevented) return;
-            if (value === undefined) localValue = initialDefault;
-            syncRadios();
-          });
-          break;
-        }
+  onMount(() =>
+    afterFormReset(
+      {
+        getRootNode: () => root.getRootNode(),
+        ownsForm: (target) => {
+          for (const input of root.querySelectorAll<HTMLInputElement>("[data-clay-radio-member]"))
+            if (input.form === target && input.closest(".clay-radio-group") === root) return true;
+          return false;
+        },
       },
-      { capture: true },
-    );
-  });
+      () => {
+        if (value === undefined) localValue = initialDefault;
+        syncRadios();
+      },
+    ),
+  );
 
   setContext("clay-radio-group", {
     get name() {

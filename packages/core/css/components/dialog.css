@@ -77,7 +77,12 @@
   }
 }
 
-/* Scroll lock while any modal dialog is open. */
-body:has(dialog[open]) {
+/* Reserve scrollbar space so opening a modal dialog does not shift the page sideways. */
+html:has(dialog) {
+  scrollbar-gutter: stable;
+}
+
+/* Scroll lock while any modal dialog is open; non-modal dialogs leave the page scrollable. */
+body:has(dialog:modal) {
   overflow: hidden;
 }

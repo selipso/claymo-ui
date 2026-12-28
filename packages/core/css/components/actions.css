@@ -6,7 +6,8 @@
   align-items: flex-start;
   gap: 12px;
   box-sizing: border-box;
-  padding: 12px 16px 12px 28px;
+  padding-block: 12px;
+  padding-inline: 28px 16px;
   font: 400 1rem/1.4 var(--clay-font);
 }
 .clay-alert__icon {
@@ -50,7 +51,7 @@
   color: var(--clay-ink);
   border: var(--clay-border-width) solid var(--c-ink);
   padding-block: calc(12px - var(--clay-border-width));
-  padding-inline-start: calc(16px - var(--clay-border-width));
+  padding-inline: calc(16px - var(--clay-border-width));
 }
 .clay-alert__close {
   --clay-color: var(--clay-surface);
@@ -208,8 +209,10 @@ button.clay-chip__body {
 .clay-chip[data-size="small"] > .clay-chip__remove {
   margin-inline-end: 1px;
 }
-.clay-chip__remove:hover:not(:disabled) {
-  background: color-mix(in oklab, currentColor, transparent 82%);
+@media (hover: hover) {
+  .clay-chip__remove:hover:not(:disabled) {
+    background: color-mix(in oklab, currentColor, transparent 82%);
+  }
 }
 :is(.clay-chip__body, .clay-chip__remove):disabled {
   cursor: not-allowed;
@@ -280,93 +283,106 @@ button.clay-chip__body {
   color: var(--clay-group-ink);
 }
 
-/* Stop at nested groups; managed buttons can be inside a wrapper. The scope and the
- * root/child classes keep these overrides stronger than standalone button states. */
-@scope (.clay-button-group) to (.clay-button-group) {
-  :scope .clay-button.clay-button {
-    --c: var(--clay-group-color);
-    --c-on: var(--clay-group-on);
-    --c-ink: var(--clay-group-ink);
-    --clay-color: var(--clay-group-color);
-    --clay-d: var(--clay-group-depth);
-    min-height: 48px;
-    padding: 0 28px;
-    font-size: 1rem;
-    background: transparent;
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-    transform: none;
-    color: var(--clay-group-on);
-  }
-  :scope .clay-button[data-inflated]::before {
-    content: none;
-  }
-  :scope[data-size="small"] .clay-button.clay-button {
-    min-height: 36px;
-    padding: 0 16px;
-    font-size: 0.875rem;
-  }
-  :scope[data-size="large"] .clay-button.clay-button {
-    min-height: 56px;
-    padding: 0 36px;
-    font-size: 1.125rem;
-  }
-  :scope[data-full-width] .clay-button.clay-button {
-    flex: 1 1 0;
-    min-width: 0;
-  }
-  :scope:is([data-variant="outlined"], [data-variant="text"]) .clay-button.clay-button {
-    --clay-color: var(--clay-surface);
-    color: var(--clay-group-ink);
-  }
-  :scope[data-variant="contained"][data-color="inherit"] .clay-button.clay-button {
-    color: inherit;
-  }
-  :scope[data-orientation="horizontal"]
-    > :is(.clay-button.clay-button:first-child, legend + .clay-button.clay-button) {
-    border-start-start-radius: var(--clay-group-inner-radius);
-    border-end-start-radius: var(--clay-group-inner-radius);
-  }
-  :scope[data-orientation="horizontal"] .clay-button.clay-button:last-child {
-    border-start-end-radius: var(--clay-group-inner-radius);
-    border-end-end-radius: var(--clay-group-inner-radius);
-  }
-  :scope[data-orientation="vertical"]
-    > :is(.clay-button.clay-button:first-child, legend + .clay-button.clay-button) {
-    border-start-start-radius: var(--clay-group-inner-radius);
-    border-start-end-radius: var(--clay-group-inner-radius);
-  }
-  :scope[data-orientation="vertical"] .clay-button.clay-button:last-child {
-    border-end-start-radius: var(--clay-group-inner-radius);
-    border-end-end-radius: var(--clay-group-inner-radius);
-  }
-  :scope[data-orientation="horizontal"] .clay-button + .clay-button.clay-button {
-    border-inline-start: var(--clay-border-width) solid var(--clay-edge);
-  }
-  :scope[data-orientation="vertical"] .clay-button + .clay-button.clay-button {
-    border-block-start: var(--clay-border-width) solid var(--clay-edge);
-  }
-  :scope:where([data-variant="contained"])
-    .clay-button.clay-button:is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) {
+/* Managed buttons can be inside a wrapper (e.g. Tooltip). Doubled child classes keep these
+ * overrides stronger than standalone button states without relying on @scope. */
+.clay-button-group .clay-button.clay-button {
+  --c: var(--clay-group-color);
+  --c-on: var(--clay-group-on);
+  --c-ink: var(--clay-group-ink);
+  --clay-color: var(--clay-group-color);
+  --clay-d: var(--clay-group-depth);
+  min-height: 48px;
+  padding: 0 28px;
+  font-size: 1rem;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  transform: none;
+  color: var(--clay-group-on);
+}
+.clay-button-group .clay-button[data-inflated]::before {
+  content: none;
+}
+.clay-button-group[data-size="small"] .clay-button.clay-button {
+  min-height: 36px;
+  padding: 0 16px;
+  font-size: 0.875rem;
+}
+.clay-button-group[data-size="large"] .clay-button.clay-button {
+  min-height: 56px;
+  padding: 0 36px;
+  font-size: 1.125rem;
+}
+.clay-button-group[data-full-width] .clay-button.clay-button {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.clay-button-group:is([data-variant="outlined"], [data-variant="text"]) .clay-button.clay-button {
+  --clay-color: var(--clay-surface);
+  color: var(--clay-group-ink);
+}
+.clay-button-group[data-variant="contained"][data-color="inherit"] .clay-button.clay-button {
+  color: inherit;
+}
+.clay-button-group[data-orientation="horizontal"]
+  > :is(.clay-button.clay-button:first-child, legend + .clay-button.clay-button) {
+  border-start-start-radius: var(--clay-group-inner-radius);
+  border-end-start-radius: var(--clay-group-inner-radius);
+}
+.clay-button-group[data-orientation="horizontal"] .clay-button.clay-button:last-child {
+  border-start-end-radius: var(--clay-group-inner-radius);
+  border-end-end-radius: var(--clay-group-inner-radius);
+}
+.clay-button-group[data-orientation="vertical"]
+  > :is(.clay-button.clay-button:first-child, legend + .clay-button.clay-button) {
+  border-start-start-radius: var(--clay-group-inner-radius);
+  border-start-end-radius: var(--clay-group-inner-radius);
+}
+.clay-button-group[data-orientation="vertical"] .clay-button.clay-button:last-child {
+  border-end-start-radius: var(--clay-group-inner-radius);
+  border-end-end-radius: var(--clay-group-inner-radius);
+}
+.clay-button-group[data-orientation="horizontal"] .clay-button + .clay-button.clay-button {
+  border-inline-start: var(--clay-border-width) solid var(--clay-edge);
+}
+.clay-button-group[data-orientation="vertical"] .clay-button + .clay-button.clay-button {
+  border-block-start: var(--clay-border-width) solid var(--clay-edge);
+}
+.clay-button-group:where([data-variant="contained"])
+  .clay-button.clay-button:focus-visible:not(:disabled, [aria-disabled="true"]) {
+  --clay-color: var(--clay-group-color);
+  background: color-mix(in oklab, var(--clay-color), var(--clay-group-on) 14%);
+  box-shadow: none;
+  transform: none;
+}
+.clay-button-group:where([data-variant="outlined"], [data-variant="text"])
+  .clay-button.clay-button:focus-visible:not(:disabled, [aria-disabled="true"]) {
+  background: color-mix(in oklab, var(--clay-surface), var(--clay-group-ink) 10%);
+  box-shadow: none;
+  transform: none;
+}
+@media (hover: hover) {
+  .clay-button-group:where([data-variant="contained"])
+    .clay-button.clay-button:hover:not(:disabled, [aria-disabled="true"]) {
     --clay-color: var(--clay-group-color);
     background: color-mix(in oklab, var(--clay-color), var(--clay-group-on) 14%);
     box-shadow: none;
     transform: none;
   }
-  :scope:where([data-variant="outlined"], [data-variant="text"])
-    .clay-button.clay-button:is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) {
+  .clay-button-group:where([data-variant="outlined"], [data-variant="text"])
+    .clay-button.clay-button:hover:not(:disabled, [aria-disabled="true"]) {
     background: color-mix(in oklab, var(--clay-surface), var(--clay-group-ink) 10%);
     box-shadow: none;
     transform: none;
   }
-  :scope .clay-button.clay-button:active:not(:disabled, [aria-disabled="true"]) {
-    box-shadow: inset 2px 3px 8px var(--clay-shade);
-    transform: none;
-  }
-  :scope .clay-button.clay-button:focus-visible {
-    z-index: 1;
-  }
+}
+.clay-button-group .clay-button.clay-button:active:not(:disabled, [aria-disabled="true"]) {
+  box-shadow: inset 2px 3px 8px var(--clay-shade);
+  transform: none;
+}
+.clay-button-group .clay-button.clay-button:focus-visible {
+  z-index: 1;
 }
 
 .clay-icon-button {
@@ -545,9 +561,15 @@ button.clay-chip__body {
 .clay-list-item-button[data-gutters] {
   padding-inline: 16px;
 }
-.clay-list-item-button:is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) {
+.clay-list-item-button:focus-visible:not(:disabled, [aria-disabled="true"]) {
   background: var(--clay-color);
   box-shadow: var(--clay-raised);
+}
+@media (hover: hover) {
+  .clay-list-item-button:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--clay-color);
+    box-shadow: var(--clay-raised);
+  }
 }
 .clay-list-item-button:active:not(:disabled, [aria-disabled="true"]) {
   box-shadow: var(--clay-pressed);

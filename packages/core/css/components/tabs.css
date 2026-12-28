@@ -5,6 +5,7 @@
   /* Room for the 3px focus ring + 3px offset and the clay shadows, which an overflow container would clip. */
   padding: 10px 12px 14px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
 }
 .clay-tabs__list[data-variant="fullWidth"] {
   width: 100%;
@@ -43,10 +44,17 @@
   line-height: 0;
 }
 
-.clay-tab:not([aria-selected="true"]):is(:hover, :focus-visible):not(:disabled) {
+.clay-tab:not([aria-selected="true"]):focus-visible:not(:disabled) {
   background: var(--clay-surface);
   box-shadow: var(--clay-raised);
   color: var(--clay-ink);
+}
+@media (hover: hover) {
+  .clay-tab:not([aria-selected="true"]):hover:not(:disabled) {
+    background: var(--clay-surface);
+    box-shadow: var(--clay-raised);
+    color: var(--clay-ink);
+  }
 }
 
 .clay-tab:not([aria-selected="true"]):active:not(:disabled) {

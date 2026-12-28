@@ -142,7 +142,8 @@
   box-sizing: border-box;
   min-width: 288px;
   max-width: 100%;
-  padding: 10px 12px 10px 20px;
+  padding-block: 10px;
+  padding-inline: 20px 12px;
   color: var(--clay-ink);
   font: 400 1rem/1.4 var(--clay-font);
 }

@@ -24,7 +24,12 @@ import {
   type Size,
 } from "@claymo/core";
 import { bindIndeterminate } from "@claymo/core/behavior/checkbox";
-import { attachSelect, attachSuggestions, floatPopup } from "@claymo/core/behavior/input";
+import {
+  afterFormReset,
+  attachSelect,
+  attachSuggestions,
+  floatPopup,
+} from "@claymo/core/behavior/input";
 import {
   addAutocompleteValue,
   autocompleteInputValue,
@@ -64,33 +69,6 @@ type ChangeEventFor<T> = Event & { currentTarget: T; target: T };
 type InputChange = ChangeEventFor<HTMLInputElement>;
 type RadioValue = string | number;
 type ControlSize = Exclude<Size, "large">;
-
-// Reset bubbles before native form state is restored. Listen at the DOM root so controls can
-// follow a changing form owner, including one set with `form`, and respect canceled resets.
-function listenForReset(
-  element: HTMLElement,
-  belongsTo: (target: EventTarget | null) => boolean,
-  apply: () => void,
-) {
-  const root = element.getRootNode();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const reset = (event: Event) => {
-    if (!belongsTo(event.target) || event.defaultPrevented) return;
-    // Do not let a second (canceled) reset erase an earlier successful one.
-    queueMicrotask(() => {
-      if (event.defaultPrevented || disposed) return;
-      clearTimeout(timer);
-      timer = setTimeout(apply);
-    });
-  };
-  let disposed = false;
-  root.addEventListener("reset", reset, true);
-  return () => {
-    disposed = true;
-    root.removeEventListener("reset", reset, true);
-    clearTimeout(timer);
-  };
-}
 
 function setChecked(input: HTMLInputElement, checked: boolean) {
   if (input.checked !== checked) input.checked = checked;
@@ -335,11 +313,13 @@ export function RadioGroup(props: RadioGroupProps) {
   }
 
   onSettled(() =>
-    listenForReset(
-      root,
-      (target) => {
-        for (const member of members()) if (member.form === target && owns(member)) return true;
-        return false;
+    afterFormReset(
+      {
+        getRootNode: () => root.getRootNode(),
+        ownsForm: (target) => {
+          for (const member of members()) if (member.form === target && owns(member)) return true;
+          return false;
+        },
       },
       () => {
         if (props.value === undefined) setInternal(initial);
@@ -476,15 +456,11 @@ export function Slider(props: SliderProps) {
   };
 
   onSettled(() =>
-    listenForReset(
-      input,
-      (target) => input.form === target,
-      () => {
-        if (props.value === undefined) setInternal(initial);
-        flush();
-        setValue(input, value());
-      },
-    ),
+    afterFormReset(input, () => {
+      if (props.value === undefined) setInternal(initial);
+      flush();
+      setValue(input, value());
+    }),
   );
 
   function change(event: InputEventFor<HTMLInputElement>) {
@@ -655,9 +631,13 @@ export function TextField(props: TextFieldProps) {
     root.querySelector<HTMLSelectElement>(":scope > .clay-text-field__control > select");
 
   onSettled(() =>
-    listenForReset(
-      root,
-      (target) => select()?.form === target,
+    afterFormReset(
+      {
+        get form() {
+          return select()?.form ?? null;
+        },
+        getRootNode: () => root.getRootNode(),
+      },
       () => {
         const field = select();
         if (field && value() !== undefined) setValue(field, value() ?? "");
@@ -892,16 +872,12 @@ export function Autocomplete<Multiple extends boolean = false>(props: Autocomple
   onSettled(() => floatPopup(popup.parentElement!, popup));
 
   onSettled(() =>
-    listenForReset(
-      input,
-      (target) => input.form === target,
-      () => {
-        if (props.value === undefined) setInternal(initial);
-        close();
-        flush();
-        setValue(input, inputValue());
-      },
-    ),
+    afterFormReset(input, () => {
+      if (props.value === undefined) setInternal(initial);
+      close();
+      flush();
+      setValue(input, inputValue());
+    }),
   );
   createEffect(
     () => needsSelection() && inputValue() !== "",
