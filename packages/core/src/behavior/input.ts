@@ -3,6 +3,9 @@ import { afterFormReset } from "./form.ts";
 import { disposableUpgrader } from "./upgrade.ts";
 
 export * from "./autocomplete.ts";
+export * from "./popup.ts";
+export * from "./select.ts";
+export * from "./suggestions.ts";
 export { afterFormReset };
 
 export const upgradeSliders = disposableUpgrader<HTMLElement>("[data-clay-slider]", (root) => {

@@ -2,6 +2,8 @@
 export type { Color, Severity, Size } from "./types.ts";
 export { motionPresets, type MotionPreset } from "./motion.ts";
 export { flag, slug, type Attrs } from "./attrs.ts";
+export * from "./icons.ts";
+export * from "./locale.ts";
 export * from "./button.ts";
 export * from "./paper.ts";
 export * from "./checkbox.ts";

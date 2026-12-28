@@ -1,6 +1,13 @@
 import { dynamic, type JSX } from "@solidjs/web";
 import { createMemo, createSignal, onSettled, Show, untrack, type Component } from "solid-js";
-import { flag, paperRecipe, type MotionPreset, type PaperOptions } from "@claymo/core";
+import {
+  flag,
+  iconMarkup,
+  paperRecipe,
+  type IconProp,
+  type MotionPreset,
+  type PaperOptions,
+} from "@claymo/core";
 import { nativeAction, type NativeActionOptions } from "@claymo/core/actions";
 import { attachAccordion } from "@claymo/core/behavior/surfaces";
 import { tableDefaults, type TableOptions } from "@claymo/core/display";
@@ -431,21 +438,38 @@ export function ListItemIcon(props: ListItemIconProps) {
 export type ListItemTextProps = JSX.IntrinsicElements["span"] & {
   primary?: JSX.Element;
   secondary?: JSX.Element;
+  /** A word or icon name for the resolver (default: the primary text); `false` for none. */
+  icon?: IconProp;
 };
 
 export function ListItemText(props: ListItemTextProps) {
-  const rest = omit(props, ["primary", "secondary", "class", "children"]);
+  const rest = omit(props, ["primary", "secondary", "icon", "class", "children"]);
   const primary = createMemo(() => (hasContent(props.primary) ? props.primary : props.children));
   const secondary = createMemo(() => props.secondary);
+  const iconHtml = createMemo(() => {
+    const text = primary();
+    return iconMarkup(props.icon, typeof text === "string" ? text : undefined);
+  });
   return (
-    <span {...rest} class={["clay-list-item-text", props.class]}>
-      <Show when={hasContent(primary())}>
-        <span class="clay-list-item-text__primary">{primary()}</span>
+    <>
+      <Show when={iconHtml()}>
+        {(html) => (
+          <span
+            class="clay-list-item-icon clay-list-item-icon--auto"
+            aria-hidden="true"
+            innerHTML={html()}
+          />
+        )}
       </Show>
-      <Show when={hasContent(secondary())}>
-        <span class="clay-list-item-text__secondary">{secondary()}</span>
-      </Show>
-    </span>
+      <span {...rest} class={["clay-list-item-text", props.class]}>
+        <Show when={hasContent(primary())}>
+          <span class="clay-list-item-text__primary">{primary()}</span>
+        </Show>
+        <Show when={hasContent(secondary())}>
+          <span class="clay-list-item-text__secondary">{secondary()}</span>
+        </Show>
+      </span>
+    </>
   );
 }
 

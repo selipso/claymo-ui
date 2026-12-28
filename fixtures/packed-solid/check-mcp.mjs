@@ -35,7 +35,7 @@ try {
     names,
     (await call("list_components", { framework: "astro" })).map((c) => c.name),
   );
-  const examples = await call("get_components", { names });
+  const examples = await call("get_components", { names, detail: "full" });
   await mkdir("src/examples");
   const imports = [];
   const entries = [];
@@ -47,6 +47,13 @@ try {
       imports.push(`import ${id} from './examples/${id}';`);
       entries.push(id);
     }
+  }
+  for (const { name } of await call("list_recipes")) {
+    const { source } = await call("get_recipe", { name });
+    const id = `recipe_${name.replaceAll("-", "_")}`;
+    await writeFile(`src/examples/${id}.tsx`, source);
+    imports.push(`import ${id} from './examples/${id}';`);
+    entries.push(id);
   }
   await writeFile("examples.json", JSON.stringify(entries));
   await writeFile(

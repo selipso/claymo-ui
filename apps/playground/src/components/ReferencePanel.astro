@@ -1,7 +1,9 @@
 ---
 import { Code } from "astro:components";
 import type { ComponentReference } from "@claymo/core/reference";
-import { Table } from "@claymo/astro";
+import CopyButton from "./CopyButton.astro";
+import PreviewFrame from "./PreviewFrame.astro";
+import { codeTheme } from "../lib/code-theme.mjs";
 import { exampleSlug } from "../lib/nav";
 import { propDefault, propType } from "../lib/prop-schema";
 
@@ -12,11 +14,16 @@ const { reference } = Astro.props;
 const { framework, name, props, content, events, examples } = reference;
 const required = new Set(props.required);
 const rows = Object.entries(props.properties).map(([prop, schema]) => ({
-  prop: required.has(prop) ? `${prop} (required)` : prop,
+  prop,
+  required: required.has(prop),
   type: propType(schema),
   defaultValue: propDefault(schema),
   description: typeof schema.description === "string" ? schema.description : "",
 }));
+const lists = [
+  { title: "Content", items: content },
+  { title: "Events", items: events },
+].filter(({ items }) => items.length > 0);
 ---
 
 <section class="reference-panel">
@@ -24,90 +31,153 @@ const rows = Object.entries(props.properties).map(([prop, schema]) => ({
   {examples.map(({ title, source }, index) => (
     <section class="reference-panel__example" aria-labelledby={`${framework}-example-${index}`}>
       <h3 id={`${framework}-example-${index}`}>{title}</h3>
-      <iframe
-        class="reference-panel__frame"
+      <PreviewFrame
         src={`/examples/${framework}/${exampleSlug(name, index)}/`}
         title={`${title}, ${framework} example`}
-        loading="lazy"
-        data-example
-      ></iframe>
-      <Code code={source} lang={framework === "solid" ? "tsx" : framework} wrap />
+      />
+      <div class="reference-panel__code" data-copy-scope>
+        <CopyButton what={`the code of ${title}`} />
+        <Code code={source} lang={framework === "solid" ? "tsx" : framework} wrap {...codeTheme} />
+      </div>
     </section>
   ))}
 
   <h2>Props</h2>
   {rows.length === 0 ? (
-    <p>No component-specific props; native attributes pass through.</p>
+    <p>No props of its own. Native attributes pass through.</p>
   ) : (
-    <Table label={`${name} props, ${framework}`} size="small">
-      <thead>
-        <tr>
-          <th scope="col">Prop</th>
-          <th scope="col">Type</th>
-          <th scope="col">Default</th>
-          <th scope="col">Description</th>
+    // Explicit roles: the phone layout changes `display`, which drops the native table semantics.
+    <table class="props" role="table" aria-label={`${name} props, ${framework}`}>
+      <thead role="rowgroup">
+        <tr role="row">
+          <th role="columnheader" scope="col">
+            Prop
+          </th>
+          <th role="columnheader" scope="col">
+            Type
+          </th>
+          <th role="columnheader" scope="col">
+            Default
+          </th>
+          <th role="columnheader" scope="col">
+            Description
+          </th>
         </tr>
       </thead>
-      <tbody>
+      <tbody role="rowgroup">
         {rows.map((row) => (
-          <tr>
-            <th scope="row">
+          <tr role="row">
+            <th role="rowheader" scope="row">
               <code>{row.prop}</code>
+              {row.required && <span class="props__required">required</span>}
             </th>
-            <td>
+            <td role="cell" class="props__type">
               <code>{row.type}</code>
             </td>
-            <td>{row.defaultValue && <code>{row.defaultValue}</code>}</td>
-            <td>{row.description}</td>
+            <td role="cell" class="props__default" data-empty={row.defaultValue ? undefined : ""}>
+              {row.defaultValue && <code>{row.defaultValue}</code>}
+            </td>
+            <td role="cell">{row.description}</td>
           </tr>
         ))}
       </tbody>
-    </Table>
+    </table>
   )}
 
-  {content.length > 0 && (
+  {lists.map(({ title, items }) => (
     <>
-      <h2>Content</h2>
+      <h2>{title}</h2>
       <ul>
-        {content.map((item) => (
+        {items.map((item) => (
           <li>{item}</li>
         ))}
       </ul>
     </>
-  )}
-
-  {events.length > 0 && (
-    <>
-      <h2>Events</h2>
-      <ul>
-        {events.map((item) => (
-          <li>{item}</li>
-        ))}
-      </ul>
-    </>
-  )}
+  ))}
 </section>
 
 <style>
-  .reference-panel__frame {
-    display: block;
-    width: 100%;
-    min-height: 120px;
-    border: var(--clay-border-width, 1px) solid var(--clay-edge);
-    border-radius: 24px;
-    background: var(--clay-page);
+  .reference-panel__example {
+    margin-block-end: 40px;
   }
-
-  .reference-panel h2 {
-    font-size: 1.25rem;
+  .reference-panel__code {
+    position: relative;
   }
-
-  .reference-panel h3 {
-    margin-block: 28px 12px;
-    font-size: 1.05rem;
+  .reference-panel__code :global([data-copy]) {
+    position: absolute;
+    inset-block-start: 10px;
+    inset-inline-end: 10px;
   }
-
-  .reference-panel__example :global(pre) {
+  .reference-panel__code :global(pre) {
     margin-block-start: 12px;
+    padding-inline-end: 120px;
+  }
+  .props {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+  }
+  .props :is(th, td) {
+    padding: 12px 16px 12px 0;
+    border-block-end: var(--clay-border-width) solid
+      color-mix(in oklab, var(--clay-edge), transparent 65%);
+    text-align: start;
+    vertical-align: top;
+  }
+  .props thead th {
+    color: var(--clay-ink-muted);
+    font-weight: 600;
+  }
+  .props tbody th {
+    font-weight: 600;
+  }
+  .props__type {
+    width: 28%;
+  }
+  .props__required {
+    display: block;
+    margin-block-start: 4px;
+    color: var(--clay-error-ink);
+    font-size: 0.8125rem;
+  }
+  @media (max-width: 719px) {
+    .reference-panel__code :global(pre) {
+      padding-block-start: 56px;
+      padding-inline-end: 18px;
+    }
+    .props,
+    .props tbody {
+      display: block;
+    }
+    .props thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .props tbody tr {
+      display: grid;
+      gap: 6px;
+      padding-block: 14px;
+      border-block-end: var(--clay-border-width) solid
+        color-mix(in oklab, var(--clay-edge), transparent 65%);
+    }
+    .props :is(th, td) {
+      width: auto;
+      padding: 0;
+      border: 0;
+    }
+    .props__required {
+      display: inline;
+      margin-inline-start: 8px;
+    }
+    .props__default:not([data-empty])::before {
+      content: "Default " / "";
+      color: var(--clay-ink-muted);
+    }
+    .props__default[data-empty] {
+      display: none;
+    }
   }
 </style>

@@ -28,7 +28,7 @@ await mkdir(root); // refuse to overwrite an existing route
 for (const [framework, names] of Object.entries({ astro, svelte })) {
   const folder = `${root}/${framework}`;
   await mkdir(folder);
-  const components = await call("get_components", { framework, names });
+  const components = await call("get_components", { framework, names, detail: "full" });
   for (const { name, examples } of components) {
     assert.ok(examples.length > 0, `${framework} ${name} has no example`);
     for (const [index, { source }] of examples.entries()) {
@@ -41,6 +41,16 @@ for (const [framework, names] of Object.entries({ astro, svelte })) {
       );
     }
   }
+  for (const { name } of await call("list_recipes", { framework })) {
+    const { source } = await call("get_recipe", { framework, name });
+    const file = `_recipe-${name}.${framework}`;
+    await writeFile(`${folder}/${file}`, source);
+    const hydrate = framework === "svelte" ? " client:load" : "";
+    await writeFile(
+      `${folder}/recipe-${name}.astro`,
+      `---\nimport Page from "../../../layouts/Page.astro";\nimport Recipe from "./${file}";\n---\n<Page title=${JSON.stringify(name)}><Recipe${hydrate} /></Page>\n`,
+    );
+  }
   // Compare MCP against actual runtime exports; type-only exports are not components.
   await writeFile(
     `${folder}/index.astro`,
@@ -51,7 +61,7 @@ for (const [framework, names] of Object.entries({ astro, svelte })) {
 const setup = await call("get_setup", { framework: "astro", palette: "orbit", mode: "dark" });
 const config = setup.files.find(({ path }) => path === "astro.config.mjs");
 assert.ok(config, "Astro setup must provide astro.config.mjs");
-assert.ok(config.content.includes("claymo({ svelte: true })"), "Svelte islands must be detected");
+assert.ok(/claymo\(\{[^}]*svelte: true/.test(config.content), "Svelte islands must be detected");
 for (const file of setup.files) await writeFile(file.path, file.content);
 await writeFile(
   `${root}/setup.astro`,

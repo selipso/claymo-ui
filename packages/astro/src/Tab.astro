@@ -1,18 +1,32 @@
 ---
 import type { HTMLAttributes } from "astro/types";
 import type { MotionPreset } from "@claymo/core";
-import { tabIds, tabRecipe, type TabValue } from "@claymo/core";
+import { iconMarkup, tabIds, tabRecipe, type IconProp, type TabValue } from "@claymo/core";
 
 interface Props extends Omit<HTMLAttributes<"button">, "role" | "value"> {
   tabsId: string;
   value: TabValue;
   label: string;
   selected?: boolean;
+  /** Without an `icon` slot: a word or icon name for the resolver (default: the label), or `false`. */
+  icon?: IconProp;
   /** Motion preset for this component and its contents; omitted, it inherits the surrounding preset (default subtle). */
   motion?: MotionPreset;
 }
 
-const { tabsId, value, label, selected, disabled, motion, class: className, ...rest } = Astro.props;
+const {
+  tabsId,
+  value,
+  label,
+  selected,
+  icon,
+  disabled,
+  motion,
+  class: className,
+  ...rest
+} = Astro.props;
+const hasIconSlot = Astro.slots.has("icon");
+const iconHtml = hasIconSlot ? undefined : iconMarkup(icon, label);
 const recipe = tabRecipe({
   ids: tabIds(tabsId),
   value,
@@ -29,7 +43,8 @@ const recipe = tabRecipe({
   data-motion={motion}
   {disabled}
 >
-  {Astro.slots.has("icon") && (
+  {iconHtml && <span class="clay-tab__icon" set:html={iconHtml} />}
+  {hasIconSlot && (
     <span class="clay-tab__icon">
       <slot name="icon" />
     </span>

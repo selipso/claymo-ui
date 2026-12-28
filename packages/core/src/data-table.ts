@@ -1,6 +1,10 @@
 // Pure DataTable logic shared by the Svelte component, the Astro server render and the Astro
 // controller. No DOM access.
 import type { TableOptions } from "./display.ts";
+import { fillTemplate, message, type ClayMessages } from "./locale.ts";
+import { searchText } from "./search.ts";
+
+export { fillTemplate };
 
 export type DataTableColumnType = "string" | "number" | "actions";
 export type DataTableAlign = "left" | "center" | "right";
@@ -82,20 +86,31 @@ export interface DataTableLocaleText {
   paginationNext: string;
 }
 
-export const dataTableLocaleText: DataTableLocaleText = {
-  noRowsLabel: "No rows",
-  noResultsOverlayLabel: "No results found.",
-  loadingLabel: "Loading…",
-  toolbarQuickFilterLabel: "Search",
-  toolbarQuickFilterPlaceholder: "Search…",
-  checkboxSelectionSelectAllRows: "Select all rows",
-  checkboxSelectionSelectRow: "Select {row}",
-  footerRowSelected: "{count} selected",
-  paginationRowsPerPage: "Rows per page:",
-  paginationDisplayedRows: "{from}–{to} of {count}",
-  paginationPrevious: "Go to previous page",
-  paginationNext: "Go to next page",
+const localeKeys: Record<keyof DataTableLocaleText, keyof ClayMessages> = {
+  noRowsLabel: "noRows",
+  noResultsOverlayLabel: "noResults",
+  loadingLabel: "loadingRows",
+  toolbarQuickFilterLabel: "search",
+  toolbarQuickFilterPlaceholder: "searchPlaceholder",
+  checkboxSelectionSelectAllRows: "selectAllRows",
+  checkboxSelectionSelectRow: "selectRow",
+  footerRowSelected: "rowsSelected",
+  paginationRowsPerPage: "rowsPerPage",
+  paginationDisplayedRows: "displayedRows",
+  paginationPrevious: "previousPage",
+  paginationNext: "nextPage",
 };
+
+/** The table's own strings in the current locale, with any `localeText` overrides on top. */
+export function dataTableLocaleText(
+  overrides?: Partial<DataTableLocaleText>,
+  locale?: string,
+): DataTableLocaleText {
+  const text = Object.fromEntries(
+    Object.entries(localeKeys).map(([key, name]) => [key, message(name, {}, locale)]),
+  ) as unknown as DataTableLocaleText;
+  return { ...text, ...overrides };
+}
 
 /** Options shared by both bridges. Callbacks, slots and snippets are bridge-specific. */
 export interface DataTableOptions<Row extends object = DataTableRow, Render = unknown> extends Omit<
@@ -144,12 +159,6 @@ export const dataTableIcons = {
   next: "m9 18 6-6-6-6",
   search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Zm9 2-4.3-4.3",
 } as const;
-
-export function fillTemplate(template: string, values: Record<string, string | number>): string {
-  return template.replace(/\{(\w+)\}/g, (match, key: string) =>
-    Object.hasOwn(values, key) ? String(values[key]) : match,
-  );
-}
 
 function resolveColumn<Row extends object, Render>(
   def: DataTableColumnDef<Row, Render>,
@@ -241,7 +250,7 @@ export interface DataTableRowModel<Row extends object = DataTableRow> {
   index: number;
   /** Aligned with the resolved columns. */
   cells: DataTableCell[];
-  /** Lower-cased text of the filterable cells, matched by the quick filter. */
+  /** Text of the filterable cells without case or accents, matched by the quick filter. */
   search: string;
 }
 
@@ -262,15 +271,14 @@ export function dataTableRows<Row extends object>(
       return { value, text: formatCell(value, row, column), key: sortKey(value, column.type) };
     });
     const search = columns
-      .flatMap((column, i) => (column.filterable ? [cells[i]!.text] : []))
-      .join("\n")
-      .toLowerCase();
+      .flatMap((column, i) => (column.filterable ? [searchText(cells[i]!.text)] : []))
+      .join("\n");
     return { row, id, index, cells, search };
   });
 }
 
 export function quickFilterTerms(value: string): string[] {
-  return value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return searchText(value).split(" ").filter(Boolean);
 }
 
 export interface DataTableQuery<Entry> {

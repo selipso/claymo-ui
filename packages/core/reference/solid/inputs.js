@@ -366,6 +366,28 @@ export default function Example() {
 }
 `,
       },
+      {
+        title: "Suggestions while typing",
+        source: `import { TextField } from "@claymo/solid";
+
+const cities = ["Amsterdam", "Barcelona", "Berlin", "Lisbon", "New York City", "São Paulo", "Tokyo"];
+const people = [
+  { value: "Ada Lovelace", description: "Engineering", keywords: ["ada@example.com"] },
+  { value: "Alan Turing", description: "Research" },
+  { value: "Grace Hopper", description: "Engineering" },
+];
+
+export default function Example() {
+  return (
+    <form style={{ display: "grid", gap: "16px", "max-width": "360px" }}>
+      <TextField label="City" name="city" fullWidth suggestions={cities} helperText="Type a few letters, or any other city" />
+      <TextField label="Assignee" name="assignee" fullWidth suggestions={people} />
+      <TextField label="Work email" name="email" type="email" fullWidth suggestions="email" />
+    </form>
+  );
+}
+`,
+      },
     ],
   },
   Autocomplete: {

@@ -1,0 +1,37 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { getLocale } from "@claymo/core";
+import {
+  eventCalendarHtml,
+  eventCalendarOptionNames,
+  omitOptions,
+  pickOptions,
+  type EventCalendarOptions,
+} from "@claymo/core/calendar";
+
+/** Events by month or as an agenda. Fires `clay-event-click`, `clay-date-change` and `clay-view-change`. */
+type Props = Omit<HTMLAttributes<"div">, keyof EventCalendarOptions | "role"> &
+  EventCalendarOptions;
+
+const { class: className, locale = Astro.currentLocale ?? getLocale(), ...props } = Astro.props;
+const options = {
+  ...pickOptions(props as EventCalendarOptions, eventCalendarOptionNames),
+  locale,
+  // The page may listen for `clay-event-click`; only the browser knows whether it does.
+  interactive: true,
+};
+---
+
+<div
+  {...omitOptions(props, eventCalendarOptionNames)}
+  class:list={["clay-event-calendar", className]}
+  data-clay-event-calendar={JSON.stringify(options)}
+  set:html={eventCalendarHtml(options)}
+/>
+
+<script>
+  import "./client-setup.ts";
+  import { upgradeEventCalendars } from "@claymo/core/behavior/calendar";
+  import { onEveryPage } from "./lifecycle.ts";
+  onEveryPage(upgradeEventCalendars);
+</script>

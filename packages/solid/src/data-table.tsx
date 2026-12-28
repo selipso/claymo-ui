@@ -99,7 +99,7 @@ export function DataTable<Row extends object>(props: DataTableProps<Row>) {
   const quickFilterValue = () => props.quickFilterValue ?? localFilter();
   const rowSelectionModel = () => props.rowSelectionModel ?? localSelection();
   const rowsPerPageId = createUniqueId();
-  const locale = createMemo(() => ({ ...dataTableLocaleText, ...props.localeText }));
+  const locale = createMemo(() => dataTableLocaleText(props.localeText));
   const view = createMemo(() =>
     dataTableView({
       rows: props.rows,

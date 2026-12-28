@@ -14,12 +14,14 @@ import {
 import {
   dialogRecipe,
   flag,
+  message,
   tabIds,
   tabListRecipe,
   tabPanelRecipe,
   tabRecipe,
   type DialogCloseReason,
   type DialogMaxWidth,
+  type IconData,
   type MotionPreset,
   type Severity,
   type TabIds,
@@ -54,7 +56,7 @@ import {
   type SnackbarCloseReason,
 } from "@claymo/core/overlays";
 import { IconButton } from "./actions.js";
-import { callHandler, omit } from "./shared.js";
+import { callHandler, omit, resolveIcon } from "./shared.js";
 
 interface OpenProps {
   /** Reactive visibility. With no dismissal callback, user requests can close locally. */
@@ -176,7 +178,7 @@ export function Dialog(props: DialogProps) {
           <IconButton
             size="small"
             class="clay-dialog__close"
-            aria-label={props.closeText ?? "Close"}
+            aria-label={props.closeText ?? message("close")}
             data-clay-dialog-close=""
           >
             <svg {...actionIconAttrs} width="18" height="18" stroke-width="2.5">
@@ -370,7 +372,8 @@ export interface TabProps extends Omit<
 > {
   label: string;
   value: TabValue;
-  icon?: JSX.Element;
+  /** JSX, or a word or icon name for the resolver (default: the label); `false` for none. */
+  icon?: JSX.Element | IconData;
   disabled?: boolean;
   motion?: MotionPreset;
 }
@@ -397,6 +400,7 @@ export function Tab(props: TabProps) {
     }),
   );
   const icon = createMemo(() => props.icon);
+  const iconHtml = createMemo(() => resolveIcon(icon(), props.label));
   createEffect(
     () => (props.disabled ? undefined : props.value),
     (value) => (value === undefined ? undefined : context.register(value)),
@@ -418,8 +422,15 @@ export function Tab(props: TabProps) {
         if (!props.disabled && !event.defaultPrevented) moveTabFocus(event, event.currentTarget);
       }}
     >
-      <Show when={hasContent(icon())}>
-        <span class="clay-tab__icon">{icon()}</span>
+      <Show
+        when={iconHtml()}
+        fallback={
+          <Show when={hasContent(icon() as JSX.Element)}>
+            <span class="clay-tab__icon">{icon() as JSX.Element}</span>
+          </Show>
+        }
+      >
+        {(html) => <span class="clay-tab__icon" innerHTML={html()} />}
       </Show>
       <span class="clay-tab__label">{props.label}</span>
     </button>
@@ -594,7 +605,7 @@ export function Alert(props: AlertProps) {
         </span>
       </Show>
       <div class="clay-alert__message">
-        <span class="clay-sr-only">{defaultIcon().label}: </span>
+        <span class="clay-sr-only">{message(severity())}: </span>
         {props.children}
       </div>
       <Show
@@ -606,7 +617,7 @@ export function Alert(props: AlertProps) {
                 type="button"
                 class="clay clay-alert__close"
                 data-clay-interactive=""
-                aria-label={props.closeText ?? "Close"}
+                aria-label={props.closeText ?? message("close")}
                 onClick={(event) => props.onClose?.(event)}
               >
                 <svg {...actionIconAttrs} width="18" height="18">

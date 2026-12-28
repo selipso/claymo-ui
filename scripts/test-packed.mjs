@@ -3,12 +3,12 @@
 // acts as an agent against the installed claymo-mcp binary. Solid and Astro have browser tests;
 // SvelteKit also validates the prerendered HTML and CSS returned by its setup.
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readdirSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
-const packages = ["core", "svelte", "astro", "solid", "mcp"];
+const packages = ["core", "iconify", "svelte", "astro", "solid", "mcp"];
 const run = (cmd, args, cwd = root) => execFileSync(cmd, args, { cwd, stdio: "inherit" });
 
 run("npm", ["run", "prepare"]);
@@ -44,9 +44,17 @@ function install(dir, names) {
   });
   run("npm", ["install", "--no-audit", "--no-fund", ...tarballs], dir);
 }
-install(app, ["core", "svelte", "astro", "mcp"]);
-install(kit, ["core", "svelte", "mcp"]);
-install(solid, ["core", "solid", "mcp"]);
+// Browsers are installed for the repo's Playwright version, so the fixtures use exactly that one.
+function usePlaywright(dir) {
+  const file = path.join(root, "node_modules/@playwright/test/package.json");
+  const { version } = JSON.parse(readFileSync(file, "utf8"));
+  run("npm", ["install", "--no-audit", "--no-fund", "-D", `@playwright/test@${version}`], dir);
+}
+install(app, ["core", "iconify", "svelte", "astro", "mcp"]);
+install(kit, ["core", "iconify", "svelte", "mcp"]);
+install(solid, ["core", "iconify", "solid", "mcp"]);
+usePlaywright(app);
+usePlaywright(solid);
 run("node", ["check-mcp.mjs"], solid);
 run("npx", ["playwright", "test"], solid);
 run("node", ["check-mcp.mjs"], kit);

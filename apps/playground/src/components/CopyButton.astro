@@ -1,0 +1,21 @@
+---
+import { Button } from "@claymo/astro";
+
+/** Copies `text`, or the code block in the same `data-copy-scope` element. */
+interface Props {
+  text?: string;
+  /** What is copied, for screen readers: "Copy" + "install command". */
+  what: string;
+}
+const { text, what } = Astro.props;
+---
+
+<Button size="small" variant="outlined" color="default" icon="copy" data-copy={text ?? ""}>
+  <span data-copy-label>Copy</span>
+  <span class="clay-sr-only"> {what}</span>
+</Button>
+
+<script>
+  import { bindCopyButtons } from "../lib/copy";
+  bindCopyButtons();
+</script>

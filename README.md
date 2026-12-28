@@ -22,6 +22,7 @@ Open <http://localhost:4321> for the docs. The [Solid demo](http://localhost:432
 | `@claymo/astro`                                                  | Astro components and `@claymo/astro/integration`       |
 | [`@claymo/svelte`](https://www.npmjs.com/package/@claymo/svelte) | Svelte 5 components                                    |
 | `@claymo/solid`                                                  | Solid 2 components for browser rendering and SSR       |
+| `@claymo/iconify`                                                | Pairs labels with icons; any Iconify icon              |
 | [`@claymo/mcp`](https://www.npmjs.com/package/@claymo/mcp)       | Read-only MCP server for coding agents                 |
 | `@claymo/playground`                                             | Documentation and demos (private)                      |
 
@@ -32,6 +33,8 @@ Open <http://localhost:4321> for the docs. The [Solid demo](http://localhost:432
 - [Frameworks](docs/frameworks.md) — component conventions and MUI mappings
 - [Theming](docs/theming.md) — CSS-only usage, palettes, and overrides
 - [Motion](docs/motion.md) — motion presets, the `motion` prop, and tokens
+- [Icons](docs/icons.md) — icons matched to labels, and any Iconify set
+- [Translation](docs/localization.md) — languages, dates, right-to-left
 - [MCP](docs/mcp.md) — client setup, tools, and the programmatic API
 - [Accessibility](docs/accessibility.md) — behavior, limits, and verification coverage
 - [Runbook](docs/RUNBOOK.md) — release verification and publishing

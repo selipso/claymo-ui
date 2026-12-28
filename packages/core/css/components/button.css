@@ -58,6 +58,9 @@
   --clay-color: var(--clay-surface);
   box-shadow: var(--clay-raised);
 }
+.clay-button[data-variant="text"]:active:not(:disabled, [aria-disabled="true"]) {
+  box-shadow: var(--clay-pressed);
+}
 /* inherit colour: let the contained variant keep its surface so text stays legible */
 .clay-button[data-variant="contained"][data-color="inherit"] {
   --clay-color: var(--clay-surface);

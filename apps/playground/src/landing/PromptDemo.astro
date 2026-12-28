@@ -1,0 +1,144 @@
+---
+import { Code } from "astro:components";
+import CopyButton from "../components/CopyButton.astro";
+import { codeTheme } from "../lib/code-theme.mjs";
+import BookingForm from "./BookingForm.astro";
+import source from "./BookingForm.astro?raw";
+import { record } from "./transcript";
+
+const prompt =
+  "Add a form to book a throwing class: name, email, experience level, and a reminder the day before.";
+const names = ["Card", "TextField", "RadioGroup", "Switch", "Button"];
+
+const steps = [
+  {
+    tool: "find_components",
+    args: { query: "book a class: name, email, experience level, reminder" },
+    says: "Which parts fit this need, and what to use instead.",
+  },
+  {
+    tool: "get_components",
+    args: { names },
+    says: "Props, common mistakes and a complete example for each.",
+  },
+  {
+    tool: "review_usage",
+    args: { code: source },
+    says: "Checks the finished file for unknown props, missing labels and hard-coded colors.",
+  },
+];
+const answers = await record(steps);
+/** Long answers are cut at a line end, and say how much was left out. */
+const excerpt = (text: string) => {
+  const lines = text.split("\n");
+  const shown = lines.slice(0, 26).join("\n");
+  return lines.length > 26 ? `${shown}\n… ${lines.length - 26} more lines` : shown;
+};
+const argument = (args: Record<string, unknown>) =>
+  "code" in args ? '{ code: "…the file below…" }' : JSON.stringify(args);
+---
+
+<section class="demo" id="prompt" aria-labelledby="demo-title">
+  <h2 id="demo-title">What your agent does with it</h2>
+  <div class="demo__talk">
+    <p class="demo__prompt clay">{prompt}</p>
+    <ol>
+      {answers.map(({ tool, args, text }, at) => (
+        <li>
+          <h3>{tool}</h3>
+          <p>{steps[at].says}</p>
+          <details>
+            <summary>Request and answer</summary>
+            <pre class="code"><code>{`${argument(args)}\n\n${excerpt(text)}`}</code></pre>
+          </details>
+        </li>
+      ))}
+    </ol>
+    <p class="demo__note">
+      The answers are the MCP server's own, recorded when this page was built. The form is a sample
+      result, running here from the file below it.
+    </p>
+  </div>
+  <div class="demo__result">
+    <BookingForm />
+    <details data-copy-scope>
+      <summary>BookingForm.astro</summary>
+      <Code code={source} lang="astro" wrap {...codeTheme} />
+      <CopyButton what="the form's source" />
+    </details>
+  </div>
+</section>
+
+<style>
+  .demo {
+    display: grid;
+    grid-template-columns: 6fr 5fr;
+    gap: 28px clamp(32px, 6vw, 88px);
+    align-items: start;
+  }
+  h2 {
+    grid-column: 1 / -1;
+  }
+  .demo > div {
+    min-width: 0;
+  }
+  /* A well: this is where someone typed. */
+  .demo__prompt {
+    --clay-color: var(--clay-page);
+    --clay-d: 6px;
+    --clay-radius: 28px;
+    margin: 0 0 28px;
+    padding: 22px 26px;
+    border: var(--clay-border-width) solid var(--clay-edge);
+    box-shadow: var(--clay-well);
+    font-size: 1.25rem;
+    line-height: 1.4;
+  }
+  ol {
+    display: grid;
+    gap: 22px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    padding-inline-start: 22px;
+    border-inline-start: 3px solid var(--clay-primary);
+  }
+  h3 {
+    margin: 0;
+    font:
+      600 1.0625rem/1.4 ui-monospace,
+      "SF Mono",
+      Menlo,
+      Consolas,
+      monospace;
+  }
+  li p {
+    margin: 2px 0 6px;
+  }
+  summary {
+    padding-block: 6px;
+    color: var(--clay-primary-ink);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  pre {
+    color: var(--code-ink);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .demo__note {
+    margin: 28px 0 0;
+    color: var(--clay-ink-muted);
+    font-size: 0.9375rem;
+  }
+  .demo__result details {
+    margin-block-start: 24px;
+  }
+  @media (max-width: 899px) {
+    .demo {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

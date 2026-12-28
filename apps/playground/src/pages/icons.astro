@@ -1,0 +1,234 @@
+---
+import { Button, TextField } from "@claymo/astro";
+import { iconSvg } from "@claymo/core";
+import { iconConcepts, resolveIcon } from "@claymo/iconify";
+import Shell from "../layouts/Shell.astro";
+
+const concepts = iconConcepts().map(({ name, icon, words }) => ({
+  name,
+  icon,
+  words,
+  svg: iconSvg(resolveIcon(name)!),
+}));
+const example = "Save changes";
+---
+
+<Shell
+  title="Icon browser"
+  description="Type a label and see the icon Claymo pairs with it. Search every icon by meaning and copy its name."
+>
+  <main class="page">
+    <h1 class="page-title">Icon browser</h1>
+    <p class="page-lead">
+      Claymo reads a label and shows the symbol people expect beside it. Type one to see its pair,
+      or search {concepts.length} meanings below. <a href="/docs/icons/">How the pairing works</a>
+    </p>
+
+    <section class="pair" aria-labelledby="pair-title">
+      <h2 id="pair-title">Try a label</h2>
+      <TextField
+        id="icon-label"
+        label="Label, in any language Claymo knows"
+        icon={false}
+        value={example}
+        fullWidth
+        autocomplete="off"
+      />
+      <div class="pair__result">
+        <Button size="large" icon={resolveIcon(example)} data-pair-button>
+          {example}
+        </Button>
+        <p role="status" data-pair-status>
+          Pairs with the icon <code>save</code>.
+        </p>
+      </div>
+    </section>
+
+    <section aria-labelledby="all-title">
+      <h2 id="all-title">All icons</h2>
+      <div class="filter">
+        <TextField
+          id="icon-query"
+          label="Search by meaning"
+          type="search"
+          icon={false}
+          placeholder="money, undo, borrar"
+          fullWidth
+          autocomplete="off"
+        />
+        <p role="status" data-icon-count>
+          {concepts.length} icons. Choose one to copy its prop.
+        </p>
+      </div>
+      <ul class="icons">
+        {concepts.map(({ name, icon, words, svg }) => (
+          <li data-icon={name}>
+            <button type="button" class="clay" data-clay-interactive data-copy={`icon="${name}"`}>
+              <span class="icons__glyph" set:html={svg} />
+              <span data-copy-label>{name}</span>
+              <span class="clay-sr-only">
+                , {[icon, ...words.slice(0, 3)].join(", ")}. Copy the icon prop
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </main>
+</Shell>
+
+<script>
+  import { iconMarkup } from "@claymo/core";
+  import { bindCopyButtons } from "../lib/copy";
+
+  bindCopyButtons();
+  const load = () => import("@claymo/iconify");
+
+  // The command palette opens an icon with ?q=.
+  document.addEventListener("astro:page-load", () => {
+    const query = new URLSearchParams(location.search).get("q");
+    const field = document.querySelector<HTMLInputElement>("#icon-query");
+    if (!field || !query) return;
+    field.value = query;
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+
+  document.addEventListener("input", async ({ target }) => {
+    if (!(target instanceof HTMLInputElement)) return;
+    if (target.id === "icon-label") {
+      const { iconConcept, resolveIcon } = await load();
+      const text = target.value.trim();
+      const button = document.querySelector<HTMLElement>("[data-pair-button]")!;
+      const data = text ? resolveIcon(text) : undefined;
+      button.querySelector(".clay-button__label")!.textContent = text || "Label";
+      let glyph = button.querySelector<HTMLElement>(".clay-button__icon");
+      if (!glyph) {
+        glyph = document.createElement("span");
+        glyph.className = "clay-button__icon";
+        button.prepend(glyph);
+      }
+      glyph.hidden = !data;
+      glyph.innerHTML = data ? iconMarkup(data)! : "";
+      const status = document.querySelector("[data-pair-status]")!;
+      const concept = text && iconConcept(text);
+      if (!concept) status.textContent = "No icon: the word is unknown, so the label stands alone.";
+      else {
+        const code = document.createElement("code");
+        code.textContent = concept;
+        status.replaceChildren("Pairs with the icon ", code, ".");
+      }
+    }
+    if (target.id === "icon-query") {
+      const { searchIcons } = await load();
+      const query = target.value.trim();
+      const items = [...document.querySelectorAll<HTMLElement>("[data-icon]")];
+      const found = query ? searchIcons(query, items.length).map(({ name }) => name) : undefined;
+      const byName = new Map(items.map((item) => [item.dataset.icon!, item]));
+      for (const item of items) item.hidden = found !== undefined;
+      // Moved in the document, not with CSS order, so Tab follows what is on screen.
+      const list = document.querySelector(".icons")!;
+      for (const name of found ?? [...byName.keys()].sort()) {
+        const item = byName.get(name);
+        if (!item) continue;
+        item.hidden = false;
+        list.append(item);
+      }
+      const count = found?.length ?? items.length;
+      document.querySelector("[data-icon-count]")!.textContent = count
+        ? `${count} ${count === 1 ? "icon" : "icons"}. Choose one to copy its prop.`
+        : "No icon has that meaning. Try a simpler word.";
+    }
+  });
+</script>
+
+<style>
+  h2 {
+    margin: 0 0 14px;
+    font-size: 1.625rem;
+    letter-spacing: -0.015em;
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    align-items: end;
+    gap: 4px 32px;
+    margin-block-end: 48px;
+    padding: clamp(18px, 3vw, 28px);
+    border-radius: 28px;
+    background: color-mix(in oklab, var(--clay-surface) 45%, var(--clay-page));
+  }
+  .pair h2 {
+    grid-column: 1 / -1;
+  }
+  .pair__result {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 24px;
+    min-width: 0;
+  }
+  .pair__result :global(.clay-button) {
+    max-width: 100%;
+    overflow: hidden;
+  }
+  .pair p,
+  .filter p {
+    margin: 0;
+  }
+  .filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 10px 20px;
+    margin-block-end: 24px;
+  }
+  .filter > :global(.clay-text-field) {
+    max-width: 420px;
+  }
+  .filter p {
+    padding-block-end: 12px;
+    color: var(--clay-ink-muted);
+  }
+  .icons {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .icons li[hidden] {
+    display: none;
+  }
+  .icons button {
+    --clay-d: 4px;
+    --clay-radius: 18px;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 8px;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 92px;
+    padding: 12px 6px;
+    border: 0;
+    color: var(--clay-ink);
+    font: 400 0.875rem/1.2 var(--clay-font);
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  .icons__glyph {
+    font-size: 1.625rem;
+    line-height: 0;
+  }
+  @media (max-width: 719px) {
+    .pair {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+    }
+    .icons {
+      grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+      gap: 12px;
+    }
+  }
+</style>

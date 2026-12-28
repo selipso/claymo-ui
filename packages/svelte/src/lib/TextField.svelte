@@ -6,9 +6,15 @@
     HTMLSelectAttributes,
     HTMLTextareaAttributes,
   } from "svelte/elements";
-  import type { Color, Size } from "@claymo/core";
-  import { afterFormReset } from "@claymo/core/behavior/input";
-  import { textFieldDefaults, textFieldRecipe, type TextFieldOption } from "@claymo/core/input";
+  import { fieldIconMarkup, type Color, type IconProp, type Size } from "@claymo/core";
+  import { afterFormReset, attachSelect, attachSuggestions } from "@claymo/core/behavior/input";
+  import {
+    autofillToken,
+    textFieldDefaults,
+    textFieldRecipe,
+    type Suggestions,
+    type TextFieldOption,
+  } from "@claymo/core/input";
 
   interface Props extends Omit<
     HTMLInputAttributes,
@@ -36,8 +42,14 @@
     cols?: number | string;
     /** Native textarea wrap mode in multiline mode. */
     wrap?: "hard" | "soft" | "off";
-    /** Renders a native <select>; pass options or use an option/optgroup snippet. */
+    /** A Claymo dropdown over a native <select>; pass options or an option/optgroup snippet. */
     select?: boolean;
+    /** With `select`: open the browser's own menu instead of the Claymo one. */
+    native?: boolean;
+    /** Values offered while typing; any text is still allowed. `"email"` completes mail domains. */
+    suggestions?: Suggestions;
+    /** Icon at the start of the field: a word or icon name for the resolver, or icon data. */
+    icon?: IconProp;
     options?: readonly TextFieldOption[];
     size?: Exclude<Size, "large">;
     color?: Color;
@@ -68,6 +80,9 @@
     cols,
     wrap,
     select = false,
+    native = false,
+    suggestions,
+    icon,
     options,
     size,
     color,
@@ -85,12 +100,14 @@
     onchange,
     "aria-describedby": ariaDescribedby,
     "aria-invalid": ariaInvalid,
+    autocomplete,
     class: className = "",
     ...rest
   }: Props = $props();
 
   const uid = $props.id();
   const id = $derived(idProp ?? `clay-tf-${uid}`);
+  const iconHtml = $derived(startAdornment ? undefined : fieldIconMarkup(icon, !select && type));
   const recipe = $derived(
     textFieldRecipe({
       id,
@@ -102,7 +119,7 @@
       fullWidth,
       select,
       multiline,
-      hasStart: !!startAdornment,
+      hasStart: !!(startAdornment || iconHtml),
       hasEnd: !!endAdornment,
       helperText,
       describedBy: ariaDescribedby,
@@ -144,6 +161,17 @@
     });
   });
 
+  $effect(() => {
+    if (select && !native && control instanceof HTMLSelectElement)
+      return attachSelect(control).destroy;
+  });
+
+  const suggesting = $derived(!!suggestions && !select && !multiline);
+  $effect(() => {
+    if (suggesting && control instanceof HTMLInputElement)
+      return attachSuggestions(control, () => suggestions);
+  });
+
   function callUser(handler: unknown, event: Event) {
     if (typeof handler === "function") handler(event);
   }
@@ -171,7 +199,7 @@
 <div class={["clay-text-field", className]} {...recipe.root}>
   {#if label}
     <label class="clay-text-field__label" for={id}>
-      {label}{#if required}<span aria-hidden="true"> *</span>{/if}
+      {label}{#if required}<span aria-hidden="true">{" *"}</span>{/if}
     </label>
   {/if}
 
@@ -179,6 +207,10 @@
     {#if startAdornment}
       <span class="clay-text-field__adornment clay-text-field__adornment--start"
         >{@render startAdornment()}</span
+      >
+    {:else if iconHtml}
+      <span class="clay-text-field__adornment clay-text-field__adornment--start" aria-hidden="true"
+        >{@html iconHtml}</span
       >
     {/if}
 
@@ -193,6 +225,7 @@
         {required}
         {disabled}
         {rows}
+        autocomplete={autocomplete as HTMLTextareaAttributes["autocomplete"]}
         cols={cols !== undefined ? Number(cols) : undefined}
         {wrap}
         aria-describedby={recipe.input["aria-describedby"]}
@@ -210,6 +243,8 @@
         {name}
         {required}
         {disabled}
+        data-clay-native={native ? "" : undefined}
+        autocomplete={autocomplete as HTMLSelectAttributes["autocomplete"]}
         aria-describedby={recipe.input["aria-describedby"]}
         aria-invalid={invalidAttr}
         oninput={oninput as HTMLSelectAttributes["oninput"]}
@@ -250,6 +285,10 @@
         {type}
         {id}
         {name}
+        autocomplete={autocomplete ??
+          (suggestions
+            ? "off"
+            : (autofillToken(name, type) as HTMLInputAttributes["autocomplete"]))}
         {placeholder}
         {required}
         {disabled}

@@ -1,7 +1,7 @@
 {
   "name": "@claymo/mcp",
   "version": "0.3.0",
-  "description": "Read-only MCP server that lets coding agents pick a Claymo theme and implement Claymo components.",
+  "description": "Read-only MCP server that lets coding agents find, use and review Claymo components.",
   "license": "MIT",
   "publishConfig": {
     "access": "public"
@@ -27,6 +27,7 @@
   },
   "dependencies": {
     "@claymo/core": "0.3.0",
+    "@claymo/iconify": "0.3.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "zod": "^4.0.0"
   },

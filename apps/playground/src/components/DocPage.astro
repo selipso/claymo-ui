@@ -9,10 +9,83 @@ const { entry } = Astro.props;
 const { Content, headings } = await render(entry);
 const title = headings.find(({ depth }) => depth === 1)?.text;
 if (!title) throw new Error(`docs/${entry.id}.md needs a "# Title" heading`);
+const sections = headings.filter(({ depth }) => depth === 2);
+// The first plain paragraph describes the page in search results.
+const description = entry.body
+  ?.split(/\n{2,}/)
+  .find((block) => /^[A-Z`*]/.test(block))
+  ?.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+  .replace(/[`*]/g, "")
+  .replace(/\s+/g, " ");
 ---
 
-<Shell title={entry.id === "index" ? "Claymo UI" : title}>
-  <main class="prose">
-    <Content />
+<Shell title={entry.id === "index" ? "Overview" : title} description={description}>
+  <main class="doc">
+    <article class="prose">
+      <Content />
+    </article>
+    {sections.length > 2 && (
+      <nav class="doc__toc" aria-labelledby="on-this-page">
+        <h2 id="on-this-page">On this page</h2>
+        <ul>
+          {sections.map(({ slug, text }) => (
+            <li>
+              <a href={`#${slug}`}>{text}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    )}
   </main>
 </Shell>
+
+<style>
+  .doc__toc {
+    display: none;
+  }
+  @media (min-width: 1280px) {
+    .doc {
+      display: grid;
+      grid-template-columns: minmax(0, 820px) 200px;
+      justify-content: center;
+      gap: 24px;
+    }
+    .doc .prose {
+      margin: 0;
+    }
+    .doc__toc {
+      display: block;
+      position: sticky;
+      top: 0;
+      align-self: start;
+      max-height: 100vh;
+      box-sizing: border-box;
+      padding-block: 52px 32px;
+      overflow-y: auto;
+      font-size: 0.9375rem;
+    }
+  }
+  .doc__toc h2 {
+    margin: 0 0 10px;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  .doc__toc ul {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .doc__toc a {
+    display: block;
+    padding-block: 4px;
+    color: var(--clay-ink-muted);
+    line-height: 1.35;
+    text-decoration: none;
+  }
+  .doc__toc a:hover {
+    color: var(--clay-ink);
+    text-decoration: underline;
+  }
+</style>

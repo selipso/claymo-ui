@@ -1,0 +1,147 @@
+---
+import { TextField } from "@claymo/astro";
+import Shell from "../../layouts/Shell.astro";
+import { recipeSlug, componentHref } from "../../lib/nav";
+import { recipes } from "../../lib/recipes";
+---
+
+<Shell
+  title="Recipes"
+  description="Complete views built from Claymo components, with source for Astro, Svelte and Solid."
+>
+  <main class="page">
+    <h1 class="page-title">Recipes</h1>
+    <p class="page-lead">
+      Complete views you can copy: a layout, the components in it and the states it needs. Each one
+      runs live here, and the MCP server returns the same files.
+    </p>
+    <div class="filter">
+      <TextField id="recipe-filter" label="Filter recipes" type="search" icon={false} fullWidth />
+      <p role="status" data-recipe-count>
+        {recipes.length} recipes
+      </p>
+    </div>
+    <ul class="recipes">
+      {recipes.map(({ name, title, purpose, components, keywords, href, files }) => (
+        <li
+          data-recipe
+          data-title={title}
+          data-keywords={[...components, ...keywords, purpose].join(" ")}
+        >
+          <div class="recipes__shot" aria-hidden="true">
+            <iframe
+              src={`/examples/${files[0].framework}/${recipeSlug(name)}/`}
+              title=""
+              tabindex="-1"
+              loading="lazy"
+              inert
+            ></iframe>
+          </div>
+          <h2>
+            <a {href}>{title}</a>
+          </h2>
+          <p>{purpose}</p>
+          <p class="recipes__parts">
+            {components.map((component, at) => (
+              <>
+                {at > 0 && ", "}
+                <a href={componentHref(component)}>{component}</a>
+              </>
+            ))}
+          </p>
+        </li>
+      ))}
+    </ul>
+  </main>
+</Shell>
+
+<script>
+  import { rankMatches, searchEntry } from "@claymo/core/input";
+
+  document.addEventListener("input", ({ target }) => {
+    if (!(target instanceof HTMLInputElement) || target.id !== "recipe-filter") return;
+    const items = [...document.querySelectorAll<HTMLElement>("[data-recipe]")];
+    const matches = new Set(
+      rankMatches(items, target.value, ({ dataset }) =>
+        searchEntry(dataset.title!, [dataset.keywords!]),
+      ),
+    );
+    for (const item of items) item.hidden = !matches.has(item);
+    const count = document.querySelector("[data-recipe-count]")!;
+    count.textContent = matches.size
+      ? `${matches.size} ${matches.size === 1 ? "recipe" : "recipes"}`
+      : "No recipe matches. Try the name of a component.";
+  });
+</script>
+
+<style>
+  .filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 8px 20px;
+    margin-block-end: 32px;
+  }
+  .filter > :global(.clay-text-field) {
+    max-width: 420px;
+  }
+  .filter p {
+    margin: 0 0 12px;
+    color: var(--clay-ink-muted);
+  }
+  .recipes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: 40px 32px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .recipes li {
+    position: relative;
+  }
+  .recipes li[hidden] {
+    display: none;
+  }
+  /* The recipe itself at 40%: 320 to 520 px of column show an 800 to 1300 px page. */
+  .recipes__shot {
+    height: 230px;
+    overflow: hidden;
+    border: var(--clay-border-width) solid color-mix(in oklab, var(--clay-edge), transparent 45%);
+    border-radius: 20px;
+    background: var(--clay-page);
+  }
+  .recipes__shot iframe {
+    width: 250%;
+    height: 575px;
+    border: 0;
+    transform: scale(0.4);
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+  .recipes h2 {
+    margin: 14px 0 4px;
+    font-size: 1.25rem;
+    line-height: 1.25;
+  }
+  .recipes h2 a {
+    color: var(--clay-ink);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+  /* The picture opens the recipe too, without a second link to tab through. */
+  .recipes h2 a::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 232px;
+    border-radius: 20px;
+  }
+  .recipes p {
+    margin: 0 0 6px;
+  }
+  .recipes__parts {
+    font-size: 0.9375rem;
+    line-height: 1.6;
+  }
+</style>

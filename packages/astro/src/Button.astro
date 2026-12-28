@@ -1,7 +1,14 @@
 ---
 import type { HTMLAttributes } from "astro/types";
 import type { MotionPreset } from "@claymo/core";
-import { buttonRecipe, type ButtonOptions } from "@claymo/core";
+import {
+  buttonRecipe,
+  hasIconResolver,
+  iconMarkup,
+  message,
+  type ButtonOptions,
+  type IconProp,
+} from "@claymo/core";
 
 /** Slots: default (label), `start-icon`, `end-icon`. No client script: disabled links render without href. */
 type Props = Omit<HTMLAttributes<"button">, keyof ButtonOptions> &
@@ -10,6 +17,8 @@ type Props = Omit<HTMLAttributes<"button">, keyof ButtonOptions> &
     "download" | "hreflang" | "ping" | "referrerpolicy" | "rel" | "target"
   > &
   ButtonOptions & {
+    /** Icon before the label: a word or icon name for the resolver (default: the label), or icon data. */
+    icon?: IconProp;
     /** Motion preset for this component and its contents; omitted, it inherits the surrounding preset (default subtle). */
     motion?: MotionPreset;
   };
@@ -26,6 +35,7 @@ const {
   loadingPosition,
   disableElevation,
   inflated,
+  icon,
   motion,
   class: className,
   onclick,
@@ -46,6 +56,15 @@ const recipe = buttonRecipe({
   inflated,
 });
 const Tag = recipe.tag;
+const hasStartIcon = Astro.slots.has("start-icon");
+// A plain-text label can name its own icon. Read only when an icon resolver is registered.
+const label =
+  icon === undefined && !hasStartIcon && hasIconResolver() && Astro.slots.has("default")
+    ? (await Astro.slots.render("default")).trim()
+    : undefined;
+const iconHtml = hasStartIcon
+  ? undefined
+  : iconMarkup(icon, label && !label.includes("<") ? label : undefined);
 ---
 
 <Tag
@@ -56,12 +75,19 @@ const Tag = recipe.tag;
   aria-busy={loading ? "true" : rest["aria-busy"]}
   onclick={recipe.inert ? undefined : onclick}
 >
-  {loading && <span class="clay-button__spinner" role="progressbar" aria-label="Loading" />}
-  {Astro.slots.has("start-icon") && (
+  {loading && (
+    <span
+      class="clay-button__spinner"
+      role="progressbar"
+      aria-label={message("loading", {}, Astro.currentLocale)}
+    />
+  )}
+  {hasStartIcon && (
     <span class="clay-button__icon">
       <slot name="start-icon" />
     </span>
   )}
+  {iconHtml && <span class="clay-button__icon" set:html={iconHtml} />}
   <span class="clay-button__label">
     <slot />
   </span>

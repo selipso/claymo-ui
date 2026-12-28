@@ -1,7 +1,13 @@
 ---
 import type { HTMLAttributes } from "astro/types";
-import type { Color, Size } from "@claymo/core";
-import { textFieldDefaults, textFieldRecipe, type TextFieldOption } from "@claymo/core/input";
+import { fieldIconMarkup, message, type Color, type IconProp, type Size } from "@claymo/core";
+import {
+  autofillToken,
+  textFieldDefaults,
+  textFieldRecipe,
+  type Suggestions,
+  type TextFieldOption,
+} from "@claymo/core/input";
 import { instanceId } from "./ids.ts";
 
 type Value = string | number | null;
@@ -17,6 +23,12 @@ type Props = Omit<HTMLAttributes<"input">, "color" | "size" | "value"> & {
   wrap?: "hard" | "soft" | "off";
   size?: Exclude<Size, "large">;
   color?: Color;
+  /** With `select`: open the browser's own menu instead of the Claymo one. */
+  native?: boolean;
+  /** Values offered while typing; any text is still allowed. `"email"` completes mail domains. */
+  suggestions?: Suggestions;
+  /** Icon at the start of the field: a word or icon name for the resolver, or icon data. */
+  icon?: IconProp;
 } & (
     | { select?: false; multiline?: boolean; value?: Value; defaultValue?: Value; options?: never }
     | {
@@ -42,6 +54,10 @@ const {
   cols,
   wrap,
   select = false,
+  native = false,
+  suggestions,
+  icon,
+  autocomplete,
   options,
   size,
   color,
@@ -56,7 +72,9 @@ const {
   ...rest
 } = Astro.props;
 const id = idProp ?? instanceId("clay-tf");
-const start = Astro.slots.has("start-adornment");
+const hasStartSlot = Astro.slots.has("start-adornment");
+const iconHtml = hasStartSlot ? undefined : fieldIconMarkup(icon, !select && type);
+const start = hasStartSlot || !!iconHtml;
 const end = Astro.slots.has("end-adornment");
 const recipe = textFieldRecipe({
   id,
@@ -75,8 +93,12 @@ const recipe = textFieldRecipe({
 });
 const initial = value === undefined ? defaultValue : value;
 const chevronSize = size === "small" ? 16 : 20;
+const suggesting = suggestions && !select && !multiline;
 const control = {
   ...rest,
+  autocomplete:
+    autocomplete ??
+    (suggesting ? "off" : select || multiline ? undefined : autofillToken(rest.name, type)),
   class: "clay clay-text-field__input",
   id,
   required,
@@ -96,7 +118,7 @@ const control = {
   <div class="clay-text-field__control" {...recipe.control}>
     {start && (
       <span class="clay-text-field__adornment clay-text-field__adornment--start">
-        <slot name="start-adornment" />
+        {hasStartSlot ? <slot name="start-adornment" /> : <Fragment set:html={iconHtml} />}
       </span>
     )}
     {multiline ? (
@@ -109,7 +131,7 @@ const control = {
       >{String(initial ?? "").replace(/^\n/, "\n\n")}</textarea>
     ) : select ? (
       <>
-        <select {...control}>
+        <select {...control} data-clay-native={native ? "" : undefined}>
           {options ? (
             options.map((option) => (
               <option
@@ -140,7 +162,18 @@ const control = {
         </svg>
       </>
     ) : (
-      <input {...control} {type} {placeholder} value={initial} />
+      <input
+        {...control}
+        {type}
+        {placeholder}
+        value={initial}
+        data-clay-suggestions={suggesting ? JSON.stringify(suggestions) : undefined}
+        data-clay-count-text={
+          suggesting && Astro.currentLocale
+            ? message("resultCount", {}, Astro.currentLocale)
+            : undefined
+        }
+      />
     )}
     {end && (
       <span class="clay-text-field__adornment clay-text-field__adornment--end">
@@ -155,3 +188,11 @@ const control = {
     </p>
   )}
 </div>
+
+<script>
+  import "./client-setup.ts";
+  import { upgradeSelects, upgradeSuggestions } from "@claymo/core/behavior/input";
+  import { onEveryPage } from "./lifecycle.ts";
+  onEveryPage(upgradeSelects);
+  onEveryPage(upgradeSuggestions);
+</script>

@@ -7,7 +7,7 @@
     closeIconPath,
     type AlertVariant,
   } from "@claymo/core/actions";
-  import type { MotionPreset, Severity } from "@claymo/core";
+  import { message, type MotionPreset, type Severity } from "@claymo/core";
 
   interface Props extends Omit<HTMLAttributes<HTMLDivElement>, "color"> {
     severity?: Severity;
@@ -32,7 +32,7 @@
     icon,
     action,
     onClose,
-    closeText = "Close",
+    closeText = message("close"),
     role = "alert",
     motion,
     class: className = "",
@@ -63,7 +63,7 @@
     </span>
   {/if}
   <div class="clay-alert__message">
-    <span class="clay-sr-only">{defaultIcon.label}: </span>
+    <span class="clay-sr-only">{message(severity)}: </span>
     {@render children?.()}
   </div>
   {#if action}

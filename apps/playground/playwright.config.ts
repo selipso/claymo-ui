@@ -17,5 +17,16 @@ export default defineConfig({
     { name: "chromium", use: devices["Desktop Chrome"] },
     { name: "firefox", use: devices["Desktop Firefox"] },
     { name: "webkit", use: devices["Desktop Safari"] },
+    // Touch, small viewport and mobile user agents, for the parts people operate by hand.
+    {
+      name: "iphone",
+      use: devices["iPhone 15"],
+      testMatch: ["controls.spec.ts", "calendar.spec.ts"],
+    },
+    {
+      name: "pixel",
+      use: devices["Pixel 7"],
+      testMatch: ["controls.spec.ts", "calendar.spec.ts"],
+    },
   ],
 });

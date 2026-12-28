@@ -1,0 +1,36 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { getLocale } from "@claymo/core";
+import {
+  slotPickerHtml,
+  slotPickerOptionNames,
+  omitOptions,
+  pickOptions,
+  type SlotPickerOptions,
+} from "@claymo/core/calendar";
+import { instanceId } from "./ids.ts";
+
+/** Times when everyone is free, as a radio group. Changes fire `clay-change` with the start instant. */
+type Props = Omit<HTMLAttributes<"div">, keyof SlotPickerOptions | "role"> & SlotPickerOptions;
+
+const { class: className, locale = Astro.currentLocale ?? getLocale(), ...props } = Astro.props;
+const options = {
+  ...pickOptions(props as SlotPickerOptions, slotPickerOptionNames),
+  id: instanceId("clay-slots"),
+  locale,
+};
+---
+
+<div
+  {...omitOptions(props, slotPickerOptionNames)}
+  class:list={["clay-slot-picker", className]}
+  data-clay-slot-picker={JSON.stringify(options)}
+  set:html={slotPickerHtml(options)}
+/>
+
+<script>
+  import "./client-setup.ts";
+  import { upgradeSlotPickers } from "@claymo/core/behavior/calendar";
+  import { onEveryPage } from "./lifecycle.ts";
+  onEveryPage(upgradeSlotPickers);
+</script>

@@ -18,6 +18,9 @@
   padding-inline: 16px;
   color: var(--c-on);
 }
+.clay-app-bar a:where(:not([class])) {
+  color: inherit;
+}
 /* Keep clay shading while inheriting the text color. */
 .clay-app-bar[data-color="inherit"] {
   --clay-color: var(--clay-surface);

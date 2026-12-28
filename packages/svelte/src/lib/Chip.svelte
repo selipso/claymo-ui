@@ -8,7 +8,7 @@
     type ChipSize,
     type ChipVariant,
   } from "@claymo/core/actions";
-  import type { Color, MotionPreset } from "@claymo/core";
+  import { iconMarkup, message, type Color, type IconProp, type MotionPreset } from "@claymo/core";
 
   /*
    * A <button> cannot contain another <button>, so the chip root is a <span>
@@ -21,7 +21,8 @@
     variant?: ChipVariant;
     color?: Color;
     size?: ChipSize;
-    icon?: Snippet;
+    /** A snippet, or a word or icon name for the resolver (default: the label); `false` for none. */
+    icon?: Snippet | IconProp;
     avatar?: Snippet;
     deleteIcon?: Snippet;
     onclick?: HTMLButtonAttributes["onclick"];
@@ -50,6 +51,10 @@
     ...rest
   }: Props = $props();
 
+  const iconSnippet = $derived(typeof icon === "function" ? icon : undefined);
+  const iconHtml = $derived(
+    typeof icon === "function" || avatar ? undefined : iconMarkup(icon, label),
+  );
   const interactive = $derived(clickable || !!onclick);
 
   function onBodyKeydown(event: KeyboardEvent) {
@@ -67,7 +72,11 @@
 
 {#snippet bodyContent()}
   {#if avatar}<span class="clay-chip__lead clay-chip__avatar">{@render avatar()}</span>{/if}
-  {#if icon}<span class="clay-chip__lead clay-chip__icon">{@render icon()}</span>{/if}
+  {#if iconSnippet}
+    <span class="clay-chip__lead clay-chip__icon">{@render iconSnippet()}</span>
+  {:else if iconHtml}
+    <span class="clay-chip__lead clay-chip__icon">{@html iconHtml}</span>
+  {/if}
   <span class="clay-chip__label">{label}</span>
 {/snippet}
 
@@ -102,7 +111,7 @@
     <button
       type="button"
       class="clay-chip__remove"
-      aria-label="Remove {label}"
+      aria-label={message("remove", { label })}
       {disabled}
       onclick={onRemoveClick}
       onkeydown={onBodyKeydown}

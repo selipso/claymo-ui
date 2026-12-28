@@ -86,13 +86,17 @@
     }
   },
   "Chip": {
-    "purpose": "A compact label with optional avatar, icon, action and removal control. When clickable and removable, the label button and remove button are native siblings, never nested.",
+    "purpose": "A compact label. On its own it is flat and flush with the surface: use it for a status, tag or category that only informs. Making it clickable raises it like a button; making it removable adds a separate remove button. The two buttons are siblings, never nested.",
     "props": {
       "label": {
         "type": "string",
         "description": "Visible label; also used to name the remove button."
       },
-      "variant": { "type": "string", "enum": ["filled", "outlined"], "default": "filled" },
+      "variant": {
+        "type": "string",
+        "enum": ["filled", "outlined"],
+        "default": "filled"
+      },
       "color": {
         "type": "string",
         "enum": [
@@ -107,7 +111,11 @@
         ],
         "default": "default"
       },
-      "size": { "type": "string", "enum": ["small", "medium"], "default": "medium" },
+      "size": {
+        "type": "string",
+        "enum": ["small", "medium"],
+        "default": "medium"
+      },
       "clickable": {
         "type": "boolean",
         "default": false,
@@ -142,6 +150,10 @@
         ],
         "examples": [
           {
+            "title": "Status labels",
+            "source": "<div style=\"display: flex; flex-wrap: wrap; gap: 8px\">\n  <Chip label=\"Paid\" color=\"success\" />\n  <Chip label=\"Overdue\" color=\"error\" variant=\"outlined\" />\n  <Chip label=\"Draft\" />\n</div>"
+          },
+          {
             "title": "Removable chip",
             "source": "<Chip label=\"Design systems\" variant=\"outlined\" color=\"secondary\" deletable />"
           }
@@ -165,6 +177,10 @@
           "onDelete(event: MouseEvent | KeyboardEvent): providing this callback shows the remove button. Removal is requested by clicking it or pressing Backspace/Delete on either button. The caller owns visibility."
         ],
         "examples": [
+          {
+            "title": "Status labels",
+            "source": "<div style=\"display: flex; flex-wrap: wrap; gap: 8px\">\n  <Chip label=\"Paid\" color=\"success\" />\n  <Chip label=\"Overdue\" color=\"error\" variant=\"outlined\" />\n  <Chip label=\"Draft\" />\n</div>"
+          },
           {
             "title": "Removable chip",
             "source": "<script>\n  let visible = $state(true);\n</script>\n\n{#if visible}\n  <Chip label=\"Design systems\" variant=\"outlined\" color=\"secondary\" onDelete={() => (visible = false)} />\n{/if}"
@@ -195,7 +211,11 @@
         ],
         "default": "primary"
       },
-      "size": { "type": "string", "enum": ["small", "medium", "large"], "default": "medium" },
+      "size": {
+        "type": "string",
+        "enum": ["small", "medium", "large"],
+        "default": "medium"
+      },
       "orientation": {
         "type": "string",
         "enum": ["horizontal", "vertical"],
@@ -267,13 +287,20 @@
         ],
         "default": "default"
       },
-      "size": { "type": "string", "enum": ["small", "medium", "large"], "default": "medium" },
+      "size": {
+        "type": "string",
+        "enum": ["small", "medium", "large"],
+        "default": "medium"
+      },
       "edge": {
         "enum": [false, "start", "end"],
         "default": false,
         "description": "Use a negative logical margin to align the specified edge."
       },
-      "disabled": { "type": "boolean", "default": false },
+      "disabled": {
+        "type": "boolean",
+        "default": false
+      },
       "loading": {
         "enum": [true, false, null],
         "default": false,
@@ -288,8 +315,14 @@
         "type": "string",
         "description": "A nonempty URL renders an anchor. A disabled or loading anchor omits href and leaves the tab order."
       },
-      "target": { "type": "string", "description": "Native link target; use with href." },
-      "rel": { "type": "string", "description": "Native link relationship; use with href." },
+      "target": {
+        "type": "string",
+        "description": "Native link target; use with href."
+      },
+      "rel": {
+        "type": "string",
+        "description": "Native link relationship; use with href."
+      },
       "type": {
         "enum": ["button", "submit", "reset", null],
         "default": "button",
@@ -477,9 +510,18 @@
         "default": false,
         "description": "Remove horizontal padding."
       },
-      "href": { "type": "string", "description": "A nonempty URL renders a native anchor." },
-      "target": { "type": "string", "description": "Native link target; use with href." },
-      "rel": { "type": "string", "description": "Native link relationship; use with href." },
+      "href": {
+        "type": "string",
+        "description": "A nonempty URL renders a native anchor."
+      },
+      "target": {
+        "type": "string",
+        "description": "Native link target; use with href."
+      },
+      "rel": {
+        "type": "string",
+        "description": "Native link relationship; use with href."
+      },
       "type": {
         "enum": ["button", "submit", "reset", null],
         "default": "button",
@@ -576,7 +618,10 @@
         "type": "string",
         "description": "The main label. Falls back to the default content when omitted."
       },
-      "secondary": { "type": "string", "description": "An optional detail line." }
+      "secondary": {
+        "type": "string",
+        "description": "An optional detail line."
+      }
     },
     "bridges": {
       "astro": {

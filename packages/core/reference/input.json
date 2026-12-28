@@ -1,10 +1,19 @@
 {
   "TextField": {
-    "purpose": "A clay-styled native text input, textarea or select. Use label or supply an accessible name. Native form and validation attributes are forwarded to the actual control; class styles the field wrapper. The visual error prop does not change browser validation.",
+    "purpose": "A labelled text input, textarea or dropdown (select). The dropdown opens Claymo's own list and keeps a native select as its form value. Pass suggestions to offer matches while typing. Native form and validation attributes are forwarded to the control; class styles the field wrapper. The visual error prop does not change browser validation.",
     "props": {
-      "label": { "type": "string", "description": "Visible label associated with the control id." },
-      "id": { "type": "string", "description": "Control id; generated if omitted." },
-      "name": { "type": "string", "description": "Native form field name." },
+      "label": {
+        "type": "string",
+        "description": "Visible label associated with the control id."
+      },
+      "id": {
+        "type": "string",
+        "description": "Control id; generated if omitted."
+      },
+      "name": {
+        "type": "string",
+        "description": "Native form field name."
+      },
       "form": {
         "type": "string",
         "description": "Id of the associated form when the control is outside it."
@@ -14,9 +23,20 @@
         "default": "text",
         "description": "Native input type; only used for the input mode."
       },
-      "placeholder": { "type": "string", "description": "Native input or textarea placeholder." },
-      "variant": { "type": "string", "enum": ["outlined", "filled"], "default": "outlined" },
-      "size": { "type": "string", "enum": ["small", "medium"], "default": "medium" },
+      "placeholder": {
+        "type": "string",
+        "description": "Native input or textarea placeholder."
+      },
+      "variant": {
+        "type": "string",
+        "enum": ["outlined", "filled"],
+        "default": "outlined"
+      },
+      "size": {
+        "type": "string",
+        "enum": ["small", "medium"],
+        "default": "medium"
+      },
       "color": {
         "type": "string",
         "enum": [
@@ -45,8 +65,14 @@
         "default": false,
         "description": "Displays an asterisk and enables native required validation."
       },
-      "disabled": { "type": "boolean", "default": false },
-      "fullWidth": { "type": "boolean", "default": false },
+      "disabled": {
+        "type": "boolean",
+        "default": false
+      },
+      "fullWidth": {
+        "type": "boolean",
+        "default": false
+      },
       "multiline": {
         "type": "boolean",
         "default": false,
@@ -77,12 +103,62 @@
           "type": "object",
           "required": ["value", "label"],
           "properties": {
-            "value": { "type": ["string", "number"] },
-            "label": { "type": "string" },
-            "disabled": { "type": "boolean" }
+            "value": {
+              "type": ["string", "number"]
+            },
+            "label": {
+              "type": "string"
+            },
+            "disabled": {
+              "type": "boolean"
+            }
           }
         },
         "description": "Data-driven native options for select mode, as an alternative to option/optgroup markup."
+      },
+      "native": {
+        "type": "boolean",
+        "default": false,
+        "description": "With select: open the browser's own menu instead of the Claymo list."
+      },
+      "suggestions": {
+        "oneOf": [
+          {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "required": ["value"],
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "keywords": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "const": "email"
+          }
+        ],
+        "description": "Values offered while typing, best match first; accents, word order and small typos are forgiven. Any text is still allowed. \"email\" completes common mail domains. For a value that must come from the list, use Autocomplete."
       }
     },
     "bridges": {
@@ -139,6 +215,10 @@
           {
             "title": "Text and select fields",
             "source": "<form>\n  <TextField label=\"Display name\" name=\"displayName\" required helperText=\"Shown on your profile\" />\n  <TextField label=\"Shelf\" name=\"shelf\" select defaultValue=\"paper\" options={[{ value: 'paper', label: 'Paper' }, { value: 'digital', label: 'Digital' }]} />\n  <Button type=\"submit\">Save</Button>\n</form>"
+          },
+          {
+            "title": "Suggestions while typing",
+            "source": "<form style=\"display: grid; gap: 16px; max-width: 360px\">\n  <TextField label=\"City\" name=\"city\" fullWidth suggestions={[\"Amsterdam\", \"Barcelona\", \"Berlin\", \"Lisbon\", \"New York City\", \"São Paulo\", \"Tokyo\"]} helperText=\"Type a few letters, or any other city\" />\n  <TextField label=\"Assignee\" name=\"assignee\" fullWidth suggestions={[\n    { value: \"Ada Lovelace\", description: \"Engineering\", keywords: [\"ada@example.com\"] },\n    { value: \"Alan Turing\", description: \"Research\" },\n    { value: \"Grace Hopper\", description: \"Engineering\" },\n  ]} />\n  <TextField label=\"Work email\" name=\"email\" type=\"email\" fullWidth suggestions=\"email\" />\n</form>"
           }
         ]
       },
@@ -170,6 +250,10 @@
           {
             "title": "Text and select fields",
             "source": "<script lang=\"ts\">\n  let shelf = $state('paper');\n</script>\n\n<form>\n  <TextField label=\"Display name\" name=\"displayName\" required helperText=\"Shown on your profile\" />\n  <TextField label=\"Shelf\" name=\"shelf\" select value={shelf} onChange={(event) => (shelf = (event.currentTarget as HTMLSelectElement).value)}>\n    <option value=\"paper\">Paper</option>\n    <option value=\"digital\">Digital</option>\n  </TextField>\n</form>"
+          },
+          {
+            "title": "Suggestions while typing",
+            "source": "<form style=\"display: grid; gap: 16px; max-width: 360px\">\n  <TextField label=\"City\" name=\"city\" fullWidth suggestions={[\"Amsterdam\", \"Barcelona\", \"Berlin\", \"Lisbon\", \"New York City\", \"São Paulo\", \"Tokyo\"]} helperText=\"Type a few letters, or any other city\" />\n  <TextField label=\"Assignee\" name=\"assignee\" fullWidth suggestions={[\n    { value: \"Ada Lovelace\", description: \"Engineering\", keywords: [\"ada@example.com\"] },\n    { value: \"Alan Turing\", description: \"Research\" },\n    { value: \"Grace Hopper\", description: \"Engineering\" },\n  ]} />\n  <TextField label=\"Work email\" name=\"email\" type=\"email\" fullWidth suggestions=\"email\" />\n</form>"
           }
         ]
       }
@@ -182,17 +266,36 @@
         "type": "array",
         "items": {
           "oneOf": [
-            { "type": "string" },
+            {
+              "type": "string"
+            },
             {
               "type": "object",
-              "properties": { "label": { "type": "string" }, "value": { "type": "string" } },
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                },
+                "keywords": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Extra words that find this option but are not shown."
+                }
+              },
               "required": ["label"]
             }
           ]
         },
-        "description": "Choices in display order. Search matches a case-insensitive substring of each label."
+        "description": "Choices in display order. Typing ranks matches (start of the label, start of a word, inside it, initials), ignores case and accents, searches keywords, and forgives a typo when nothing matches directly."
       },
-      "label": { "type": "string", "description": "Visible label associated with the combobox." },
+      "label": {
+        "type": "string",
+        "description": "Visible label associated with the combobox."
+      },
       "multiple": {
         "type": "boolean",
         "default": false,
@@ -208,7 +311,9 @@
         "default": "Add \"{input}\"",
         "description": "Label template for the creatable option. {input} is replaced with the typed text."
       },
-      "placeholder": { "type": "string" },
+      "placeholder": {
+        "type": "string"
+      },
       "helperText": {
         "type": "string",
         "description": "Helper or error text describing the combobox."
@@ -218,15 +323,28 @@
         "default": false,
         "description": "Sets error styling and aria-invalid."
       },
-      "disabled": { "type": "boolean", "default": false },
+      "disabled": {
+        "type": "boolean",
+        "default": false
+      },
       "required": {
         "type": "boolean",
         "default": false,
         "description": "Require a committed selection before form submission."
       },
-      "fullWidth": { "type": "boolean", "default": false },
-      "size": { "type": "string", "enum": ["small", "medium"], "default": "medium" },
-      "id": { "type": "string", "description": "Combobox id; generated if omitted." },
+      "fullWidth": {
+        "type": "boolean",
+        "default": false
+      },
+      "size": {
+        "type": "string",
+        "enum": ["small", "medium"],
+        "default": "medium"
+      },
+      "id": {
+        "type": "string",
+        "description": "Combobox id; generated if omitted."
+      },
       "name": {
         "type": "string",
         "description": "Native form field name. Each selected value is submitted as a separate entry with this name."
@@ -240,7 +358,10 @@
         "default": false,
         "description": "Hide already-selected values from the listbox."
       },
-      "noOptionsText": { "type": "string", "default": "No options" }
+      "noOptionsText": {
+        "type": "string",
+        "default": "No options"
+      }
     },
     "bridges": {
       "astro": {
@@ -249,12 +370,16 @@
         "props": {
           "value": {
             "type": ["string", "null", "array"],
-            "items": { "type": "string" },
+            "items": {
+              "type": "string"
+            },
             "description": "Initial selection; overrides defaultValue. A string or null for single selection, an array of strings for multiple."
           },
           "defaultValue": {
             "type": ["string", "null", "array"],
-            "items": { "type": "string" },
+            "items": {
+              "type": "string"
+            },
             "description": "Initial selection when value is omitted; null for single selection or an empty array for multiple by default."
           }
         },
@@ -283,12 +408,16 @@
         "props": {
           "value": {
             "type": ["string", "null", "array"],
-            "items": { "type": "string" },
+            "items": {
+              "type": "string"
+            },
             "description": "Controlled selection: a string or null in single mode, or an array of strings in multiple mode."
           },
           "defaultValue": {
             "type": ["string", "null", "array"],
-            "items": { "type": "string" },
+            "items": {
+              "type": "string"
+            },
             "description": "Initial and form reset selection when uncontrolled. Defaults to no selection."
           },
           "onChange": {
@@ -319,9 +448,18 @@
   "Slider": {
     "purpose": "A single-thumb, horizontal native range input with a clay track. Name it with aria-label; native form attributes are forwarded to the range input and class styles the wrapper.",
     "props": {
-      "aria-label": { "type": "string", "description": "Accessible name for the range input." },
-      "id": { "type": "string", "description": "Id of the native range input." },
-      "name": { "type": "string", "description": "Native form field name." },
+      "aria-label": {
+        "type": "string",
+        "description": "Accessible name for the range input."
+      },
+      "id": {
+        "type": "string",
+        "description": "Id of the native range input."
+      },
+      "name": {
+        "type": "string",
+        "description": "Native form field name."
+      },
       "form": {
         "type": "string",
         "description": "Id of its associated form when the slider is outside it."
@@ -336,7 +474,11 @@
         "default": 100,
         "description": "Maximum bound; if off-grid, the last valid step is the selectable upper endpoint."
       },
-      "step": { "type": "number", "default": 1, "description": "Positive increment from min." },
+      "step": {
+        "type": "number",
+        "default": 1,
+        "description": "Positive increment from min."
+      },
       "marks": {
         "type": "boolean",
         "default": false,
@@ -348,7 +490,11 @@
         "default": "off",
         "description": "Visual-only numeric bubble. Auto reveals it on hover or focus."
       },
-      "size": { "type": "string", "enum": ["small", "medium"], "default": "medium" },
+      "size": {
+        "type": "string",
+        "enum": ["small", "medium"],
+        "default": "medium"
+      },
       "color": {
         "type": "string",
         "enum": [
@@ -363,7 +509,10 @@
         ],
         "default": "primary"
       },
-      "disabled": { "type": "boolean", "default": false },
+      "disabled": {
+        "type": "boolean",
+        "default": false
+      },
       "defaultValue": {
         "type": "number",
         "description": "Starting value when value is omitted. Defaults to min (0 by default)."
@@ -433,8 +582,14 @@
         "default": false,
         "description": "Initial checked state when checked is omitted."
       },
-      "id": { "type": "string", "description": "Id of the native switch input." },
-      "name": { "type": "string", "description": "Native form field name." },
+      "id": {
+        "type": "string",
+        "description": "Id of the native switch input."
+      },
+      "name": {
+        "type": "string",
+        "description": "Native form field name."
+      },
       "form": {
         "type": "string",
         "description": "Id of the associated form when the control is not nested in it."
@@ -449,8 +604,15 @@
         "default": false,
         "description": "Native validation requires the switch to be checked."
       },
-      "disabled": { "type": "boolean", "default": false },
-      "size": { "type": "string", "enum": ["small", "medium"], "default": "medium" },
+      "disabled": {
+        "type": "boolean",
+        "default": false
+      },
+      "size": {
+        "type": "string",
+        "enum": ["small", "medium"],
+        "default": "medium"
+      },
       "color": {
         "type": "string",
         "enum": [
@@ -618,8 +780,15 @@
         "default": false,
         "description": "Native validation requires a selection in the radio group."
       },
-      "disabled": { "type": "boolean", "default": false },
-      "size": { "type": "string", "enum": ["small", "medium"], "default": "medium" },
+      "disabled": {
+        "type": "boolean",
+        "default": false
+      },
+      "size": {
+        "type": "string",
+        "enum": ["small", "medium"],
+        "default": "medium"
+      },
       "color": {
         "type": "string",
         "enum": [
@@ -719,9 +888,15 @@
           "type": "object",
           "required": ["value", "label"],
           "properties": {
-            "value": { "type": ["string", "number"] },
-            "label": { "type": "string" },
-            "disabled": { "type": "boolean" },
+            "value": {
+              "type": ["string", "number"]
+            },
+            "label": {
+              "type": "string"
+            },
+            "disabled": {
+              "type": "boolean"
+            },
             "color": {
               "type": "string",
               "enum": [
@@ -735,7 +910,10 @@
                 "warning"
               ]
             },
-            "size": { "type": "string", "enum": ["small", "medium"] }
+            "size": {
+              "type": "string",
+              "enum": ["small", "medium"]
+            }
           }
         },
         "description": "Data-driven mode emits labeled native radios with SSR name and checked attributes. Use unique serialized option values."

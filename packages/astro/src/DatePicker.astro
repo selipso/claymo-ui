@@ -1,0 +1,36 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { getLocale } from "@claymo/core";
+import {
+  datePickerHtml,
+  datePickerOptionNames,
+  omitOptions,
+  pickOptions,
+  type DatePickerOptions,
+} from "@claymo/core/calendar";
+import { instanceId } from "./ids.ts";
+
+/** A text field that reads typed dates, with a calendar popup. Changes fire `clay-change` with the value. */
+type Props = Omit<HTMLAttributes<"div">, keyof DatePickerOptions | "role"> & DatePickerOptions;
+
+const { class: className, locale = Astro.currentLocale ?? getLocale(), id, ...props } = Astro.props;
+const options = {
+  ...pickOptions(props as DatePickerOptions, datePickerOptionNames),
+  id: id ?? instanceId("clay-date"),
+  locale,
+};
+---
+
+<div
+  {...omitOptions(props, datePickerOptionNames)}
+  class:list={["clay-date-picker", className]}
+  data-clay-date-picker={JSON.stringify(options)}
+  set:html={datePickerHtml(options)}
+/>
+
+<script>
+  import "./client-setup.ts";
+  import { upgradeDatePickers } from "@claymo/core/behavior/calendar";
+  import { onEveryPage } from "./lifecycle.ts";
+  onEveryPage(upgradeDatePickers);
+</script>

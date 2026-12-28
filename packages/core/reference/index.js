@@ -1,26 +1,37 @@
 // Server-side metadata only. Neither the browser entry point nor any bridge imports this module.
 import { readFileSync } from "node:fs";
+import { editDistance, searchText } from "@claymo/core/input";
 import controls from "./controls.json" with { type: "json" };
 import compound from "./compound.json" with { type: "json" };
 import actions from "./actions.json" with { type: "json" };
 import display from "./display.json" with { type: "json" };
+import calendar from "./calendar.json" with { type: "json" };
+import guidance from "./guidance.json" with { type: "json" };
 import input from "./input.json" with { type: "json" };
+import menu from "./menu.json" with { type: "json" };
 import overlays from "./overlays.json" with { type: "json" };
+import principles from "./principles.json" with { type: "json" };
+import recipes from "./recipes/index.json" with { type: "json" };
 import surfaces from "./surfaces.json" with { type: "json" };
 import theme from "./theme.json" with { type: "json" };
 import solidActions from "./solid/actions.js";
+import solidCalendar from "./solid/calendar.js";
 import solidDataTable from "./solid/data-table.js";
 import solidInputs from "./solid/inputs.js";
+import solidMenu from "./solid/menu.js";
 import solidOverlays from "./solid/overlays.js";
 import solidSurfaces from "./solid/surfaces.js";
 export { theme };
+export { componentMarkdown, propSignatures } from "./markdown.js";
 
 const components = {
   ...controls,
   ...compound,
   ...actions,
   ...display,
+  ...calendar,
   ...input,
+  ...menu,
   ...overlays,
   ...surfaces,
 };
@@ -28,7 +39,9 @@ const components = {
 const solidComponents = {
   ...solidActions,
   ...solidDataTable,
+  ...solidCalendar,
   ...solidInputs,
+  ...solidMenu,
   ...solidOverlays,
   ...solidSurfaces,
 };
@@ -44,6 +57,32 @@ const motionProp = {
   enum: motionPresets,
   description: `Motion preset for this component and its contents; omitted, it inherits the surrounding preset (default ${theme.motion.default}). See list_themes for what each preset does.`,
 };
+
+/** The `icon` prop of the components listed in theme.icons.components: one type, paired differently. */
+function iconProp(framework, name) {
+  const paired =
+    name === "TextField"
+      ? "Omitted, a type of email, password, search, tel or url shows its icon"
+      : name === "Button" && framework === "svelte"
+        ? "Omitted, the icon that matches the label is used if the preprocessor from @claymo/iconify/svelte is set up"
+        : `Omitted, the icon that matches the ${name === "IconButton" ? "aria-label" : "label"} is used`;
+  return {
+    oneOf: [
+      { type: "string" },
+      {
+        type: "object",
+        required: ["body"],
+        properties: {
+          body: { type: "string" },
+          width: { type: "number" },
+          height: { type: "number" },
+        },
+      },
+      { const: false },
+    ],
+    description: `A word ("save"), an Iconify name ("lucide:save") or icon data. Needs @claymo/iconify. ${paired}; false shows none.`,
+  };
+}
 
 function choose(kind, value, choices) {
   if (!choices.includes(value))
@@ -73,6 +112,14 @@ function componentExample(framework, names, markup) {
   return `${header}\n\n${markup}`;
 }
 
+/** Tab objects take the same `icon` as the components that show one. */
+function withTabIcons(framework, properties) {
+  const item = properties.tabs?.items;
+  if (!item) return properties;
+  const items = { ...item, properties: { ...item.properties, icon: iconProp(framework, "Tab") } };
+  return { ...properties, tabs: { ...properties.tabs, items } };
+}
+
 /** Configuration props are JSON data; native attributes, slots, bindings and callbacks belong in markup. */
 export function getComponent(framework, name) {
   choose("framework", framework, frameworks);
@@ -96,18 +143,214 @@ export function getComponent(framework, name) {
       type: "object",
       properties: {
         ...props,
-        ...bridge.props,
+        ...withTabIcons(framework, bridge.props ?? {}),
+        ...(theme.icons.components.includes(name) ? { icon: iconProp(framework, name) } : {}),
         ...(theme.motion.components.includes(name) ? { motion: motionProp } : {}),
       },
       required: bridge.required ?? [],
     },
     content: bridge.content,
     events: bridge.events,
+    guidance: guidance[name],
     examples: bridge.examples.map(({ title, source }) => ({
       title,
       source: framework === "solid" ? source : componentExample(framework, bridge.imports, source),
     })),
   };
+}
+
+/** Rules for composing views, for people and coding agents. */
+export const designPrinciples = principles;
+
+const fillers = new Set(
+  "a an and any are as at be by can do for from has have how i if in into is it its let like me my need of on one or our see should show some something that the their them there they this three to two up use user users want we what when where which who will with you your".split(
+    " ",
+  ),
+);
+
+const splitWords = (text) =>
+  searchText(text)
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+
+/** Without common endings, so "Meetings" finds "meeting" and "deleting" finds "delete". */
+const stem = (word) =>
+  word.replace(/(?<=...)(?<!s)s$/, "").replace(/(?<=....)(?:ing|ed|able|e)$/, "");
+
+const searchWords = (text) => splitWords(text).map(stem);
+const searchTerms = (query) => [
+  ...new Set(
+    splitWords(query)
+      .filter((word) => !fillers.has(word))
+      .map(stem),
+  ),
+];
+
+/** `label` is the name people know it by; `texts` are descriptions, the most telling first. */
+function searchDocument(item, label, keywords, texts) {
+  return {
+    item,
+    label,
+    name: searchWords(label.replace(/([a-z])([A-Z])/g, "$1 $2")),
+    phrases: keywords.map((text) => ({ text, words: searchWords(text) })),
+    texts: texts.map(searchWords),
+  };
+}
+
+const nameWeight = 6;
+const keywordWeight = 4;
+const textWeights = [2, 1];
+
+function wordMatch(term, words) {
+  if (words.includes(term)) return 1;
+  return term.length > 2 && words.some((word) => word.startsWith(term)) ? 0.6 : 0;
+}
+
+const typoMatch = (term, words) =>
+  term.length > 3 && words.some((word) => editDistance(term, word, 1) <= 1) ? 0.5 : 0;
+
+/**
+ * Ranks documents for a described need. Unlike the filter in a search field, not every word has to
+ * match: rare words count more than common ones, and typing errors count only for unknown words.
+ * `matched` names the keywords behind a result; documents that only mention a word in their
+ * description have none and come after all others.
+ */
+function rankDocuments(documents, query, limit) {
+  const terms = searchTerms(query);
+  const spoken = new Set(searchWords(query));
+  const weightOf = new Map();
+  const ranked = documents.map(({ item, label, name, phrases }) => ({
+    item,
+    score: 0,
+    // Part of a compound name says little: "list" is List, not ListItemIcon.
+    coverage: spoken.has(stem(searchText(label)))
+      ? 1
+      : name.filter((word) => terms.includes(word)).length / name.length,
+    matched: new Set(
+      phrases
+        .filter(({ words }) => words.every((word) => spoken.has(word)))
+        .map(({ text }) => text),
+    ),
+  }));
+  for (const term of terms) {
+    const score = (match) =>
+      documents.map(({ label, name, phrases, texts }, i) => {
+        const { coverage, matched } = ranked[i];
+        const named = match(term, name) * nameWeight * coverage;
+        const hits = phrases
+          .map(({ text, words }) => ({ text, words, match: match(term, words) }))
+          .filter((hit) => hit.match);
+        const keyword = Math.max(0, ...hits.map((hit) => hit.match)) * keywordWeight;
+        if (named) matched.add(label);
+        // Explain a synonym by the shortest keyword that has it, unless a whole phrase already does.
+        if (hits.length && !hits.some(({ text }) => matched.has(text)))
+          matched.add(
+            hits.sort((a, b) => b.match - a.match || a.words.length - b.words.length)[0].text,
+          );
+        const described = texts.map((words, j) =>
+          match === wordMatch ? match(term, words) * textWeights[j] : 0,
+        );
+        const all = [named, keyword, ...described];
+        const best = Math.max(...all);
+        // The most telling place decides; the others only separate equals.
+        return best + (all.reduce((sum, hit) => sum + hit) - best) / 5;
+      });
+    let scores = score(wordMatch);
+    if (!scores.some(Boolean)) scores = score(typoMatch);
+    const found = scores.filter(Boolean).length;
+    if (!found) continue;
+    const weight = Math.log(1 + documents.length / found);
+    weightOf.set(term, weight);
+    scores.forEach((value, i) => (ranked[i].score += value * weight));
+  }
+  documents.forEach(({ phrases }, i) => {
+    // A whole phrase ("time slot") says more than its words apart.
+    for (const { text, words } of phrases)
+      if (
+        words.length > 1 &&
+        words.every((word) => spoken.has(word)) &&
+        ranked[i].matched.has(text)
+      )
+        for (const word of words) ranked[i].score += (weightOf.get(word) ?? 0.5) * 2;
+  });
+  const best = Math.max(0, ...ranked.map(({ score }) => score));
+  // Someone who writes "TextField" means it. One word can be plain English ("more actions button"),
+  // so it only counts as a name when it is the whole query.
+  const words = splitWords(query);
+  documents.forEach(({ label, name }, i) => {
+    if (!words.includes(searchText(label)) || (name.length === 1 && words.length > 1)) return;
+    ranked[i].score += best + 1;
+    ranked[i].matched = new Set([label, ...ranked[i].matched]);
+  });
+  return ranked
+    .filter(({ score }) => score > 0 && score >= best * 0.45)
+    .sort((a, b) => Number(b.matched.size > 0) - Number(a.matched.size > 0) || b.score - a.score)
+    .slice(0, limit)
+    .map(({ item, matched }) => ({ item, matched: [...matched] }));
+}
+
+let componentDocuments;
+
+/** Components for a described need ("pick a meeting time"), best first, each with the reason. */
+export function searchComponents(framework, query, limit = 5) {
+  choose("framework", framework, frameworks);
+  componentDocuments ??= Object.keys(components).map((name) => {
+    const { useWhen, pitfalls, keywords } = guidance[name];
+    return searchDocument(name, name, keywords, [
+      useWhen.join(" "),
+      [components[name].purpose, ...pitfalls].join(" "),
+    ]);
+  });
+  const available = componentDocuments.filter(({ item }) => bridgeFor(framework, item));
+  const terms = searchTerms(query);
+  return rankDocuments(available, query, limit).map(({ item, matched }) => {
+    const { category, useWhen } = guidance[item];
+    const hits = useWhen.map((text) => {
+      const words = searchWords(text);
+      return terms.filter((term) => wordMatch(term, words)).length;
+    });
+    return { name: item, category, why: useWhen[hits.indexOf(Math.max(...hits))], matched };
+  });
+}
+
+const recipeSummary = ({ name, title, purpose, components, keywords }) => ({
+  name,
+  title,
+  purpose,
+  components,
+  keywords,
+});
+
+/** Complete views built from several components, available for this framework. */
+export function listRecipes(framework) {
+  choose("framework", framework, frameworks);
+  return recipes.filter(({ files }) => files[framework]).map(recipeSummary);
+}
+
+/** Recipes for a described need ("sign in page"), best first. */
+export function searchRecipes(framework, query, limit = 3) {
+  const documents = listRecipes(framework).map((recipe) =>
+    searchDocument(recipe, recipe.title, [recipe.name, ...recipe.keywords], [recipe.purpose]),
+  );
+  return rankDocuments(documents, query, limit).map(({ item }) => item);
+}
+
+/** One recipe with its source: a complete file to copy and adapt. */
+export function getRecipe(framework, name) {
+  choose("framework", framework, frameworks);
+  const recipe = recipes.find((entry) => entry.name === name);
+  const file = recipe?.files[framework];
+  if (!file) {
+    const names = listRecipes(framework).map((entry) => entry.name);
+    throw new RangeError(
+      `No recipe "${name}" for ${framework}. Choose: ${names.join(", ") || "none available yet"}.`,
+    );
+  }
+  const url = new URL(
+    `reference/recipes/${file}`,
+    import.meta.resolve("@claymo/core/package.json"),
+  );
+  return { framework, ...recipeSummary(recipe), file, source: readFileSync(url, "utf8") };
 }
 
 // Colors come from the shipped CSS, so the reference cannot drift from what renders. Resolved by
@@ -187,7 +430,7 @@ const setupFiles = {
   svelte: (html) => [
     {
       path: "src/routes/+layout.svelte",
-      content: `<script>\n  import "${theme.stylesheet}";\n  import "${theme.pageStylesheet}";\n\n  let { children } = $props();\n</script>\n\n{@render children()}\n`,
+      content: `<script>\n  import "${theme.stylesheet}";\n  import "${theme.pageStylesheet}";\n  import "@claymo/iconify/auto";\n\n  let { children } = $props();\n</script>\n\n{@render children()}\n`,
     },
     {
       path: "src/app.html",
@@ -213,9 +456,10 @@ const setupFiles = {
     {
       path: "vite.config.ts",
       content: `import { defineConfig } from "vite";
+import { claymoIcons } from "@claymo/iconify/vite";
 import solid from "@solidjs/vite-plugin";
 
-export default defineConfig({ plugins: [solid()] });
+export default defineConfig({ plugins: [claymoIcons({ framework: "solid" }), solid()] });
 `,
     },
     {
@@ -227,7 +471,7 @@ export default defineConfig({ plugins: [solid()] });
     "moduleResolution": "Bundler",
     "jsx": "preserve",
     "jsxImportSource": "@solidjs/web",
-    "types": ["vite/client"],
+    "types": ["vite/client", "@claymo/iconify/types/solid"],
     "strict": true,
     "noEmit": true,
     "skipLibCheck": true
@@ -257,6 +501,7 @@ ${html}
       content: `import { render } from "@solidjs/web";
 import "${theme.stylesheet}";
 import "${theme.pageStylesheet}";
+import "@claymo/iconify/auto";
 import App from "./App";
 
 render(() => <App />, document.getElementById("root")!);
@@ -287,12 +532,28 @@ const usage = {
   astro:
     'Wrap every page: `import Layout from "../layouts/Layout.astro";` then `<Layout title="Page title">…</Layout>`. Import components in each page\'s frontmatter.',
   svelte:
-    "SvelteKit: the layout applies to every route. Import components in each +page.svelte. In an Astro site with Svelte islands, use the astro setup instead.",
+    'SvelteKit: write the files, then edit the existing vite.config.js or vite.config.ts, which Button icons need: add `import { claymoIcons } from "@claymo/iconify/vite";` and put `claymoIcons({ framework: "svelte" })` first in plugins, as in `plugins: [claymoIcons({ framework: "svelte" }), sveltekit()]`. Keep the options sveltekit() already has, such as its adapter. The layout applies to every route. Import components in each +page.svelte. In an Astro site with Svelte islands, use the astro setup instead.',
   solid:
     "For a new Solid 2 Vite app, write the setup files, run the install command, then run `npm run dev`. Replace src/App.tsx with any complete example from get_components or import components into your own TSX files.",
 };
 
-/** Exact files that load Claymo's CSS and apply the chosen palette and mode. */
+const iconNotes = {
+  astro: [
+    'Labels show a matching icon by default: "Save" gets a disk, unknown words get none. Pass icon="search" or icon="lucide:trash" to choose one, icon={false} for none. icons: false turns this off.',
+    'For any other icon, install its set (npm install -D @iconify-json/lucide), write import Rocket from "~icons/lucide/rocket" and put <Rocket /> in a slot such as start-icon.',
+  ],
+  svelte: [
+    'Labels show a matching icon by default: "Save" gets a disk, unknown words get none. Pass icon="search" or icon="lucide:trash" to choose one, icon={false} for none. Leave out the @claymo/iconify/auto import to turn this off.',
+    "Svelte cannot read the text inside a Button at run time, so claymoIcons in the Vite config passes it when the app is built. It reads plain text only: for <Button>{label}</Button>, write icon={label}.",
+    'For any other icon, install its set (npm install -D @iconify-json/lucide), add import "@claymo/iconify/types/svelte" to src/app.d.ts, write import Rocket from "~icons/lucide/rocket" and render <Rocket />, for example in the startIcon snippet.',
+  ],
+  solid: [
+    'Labels show a matching icon by default: "Save" gets a disk, unknown words get none. Pass icon="search" or icon="lucide:trash" to choose one, icon={false} for none. Leave out the @claymo/iconify/auto import to turn this off.',
+    'For any other icon, install its set (npm install -D @iconify-json/lucide), write import Rocket from "~icons/lucide/rocket" and pass startIcon={<Rocket />}.',
+  ],
+};
+
+/** Exact files that load Claymo's CSS and icons and apply the chosen palette and mode. */
 export function getSetup(framework, palette = "default", mode = "system", svelteIslands = false) {
   choose("framework", framework, frameworks);
   choose("palette", palette, palettes);
@@ -300,14 +561,14 @@ export function getSetup(framework, palette = "default", mode = "system", svelte
   const astro = framework === "astro";
   const solid = framework === "solid";
   const withIslands = astro && svelteIslands;
-  const integration = withIslands ? "claymo({ svelte: true })" : "claymo()";
+  const integration = `claymo({ icons: true${withIslands ? ", svelte: true" : ""} })`;
   return {
     framework,
     palette,
     mode,
     install: solid
-      ? "npm install @claymo/core @claymo/solid solid-js@^2.0.3 @solidjs/web@^2.0.3 && npm install -D vite@^8 @solidjs/vite-plugin@^3.0.1 typescript@^6"
-      : `npm install @claymo/core @claymo/${framework}` +
+      ? "npm install @claymo/core @claymo/solid @claymo/iconify solid-js@^2.0.3 @solidjs/web@^2.0.3 && npm install -D vite@^8 @solidjs/vite-plugin@^3.0.1 typescript@^6"
+      : `npm install @claymo/core @claymo/${framework} @claymo/iconify` +
         (withIslands ? " @claymo/svelte @astrojs/svelte@9 svelte@5" : ""),
     files: setupFiles[framework](htmlTag(palette, mode), integration),
     usage: usage[framework],
@@ -329,9 +590,10 @@ export function getSetup(framework, palette = "default", mode = "system", svelte
       ...(solid
         ? [
             "The standalone install command targets Solid 2 and requires Node.js 22.12 or later.",
-            "In an existing Solid 2 project, install @claymo/core and @claymo/solid, keep your package.json, and merge only needed scripts and Vite/TypeScript settings. Apply the <html> attributes to your own index.html and import Claymo's CSS once in your existing entry point.",
+            "In an existing Solid 2 project, install @claymo/core, @claymo/solid and @claymo/iconify, keep your package.json, and merge only needed scripts and Vite/TypeScript settings. Apply the <html> attributes to your own index.html and import Claymo's CSS and @claymo/iconify/auto once in your existing entry point.",
           ]
         : []),
+      ...iconNotes[framework],
       solid
         ? "If any component uses inflated, render ClayLighting once in your application root."
         : "If any component uses inflated, render ClayLighting once in the layout.",

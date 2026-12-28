@@ -2,6 +2,8 @@ import { flag, type Attrs } from "./attrs.ts";
 import type { Color, Size } from "./types.ts";
 
 export * from "./autocomplete.ts";
+export * from "./search.ts";
+export * from "./suggestions.ts";
 
 export interface TextFieldOption {
   label: string;

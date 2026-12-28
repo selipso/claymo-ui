@@ -17,19 +17,22 @@
 
    | Route                          | Contents                                                           |
    | ------------------------------ | ------------------------------------------------------------------ |
-   | `/`                            | Claymo overview                                                    |
-   | `/docs/<slug>/`                | Guides and the release runbook                                     |
-   | `/components/`                 | Component index                                                    |
-   | `/components/<name>/`          | Shared reference and live Astro, Svelte, and Solid previews        |
+   | `/`                            | Landing page with a live scene and an agent walkthrough            |
+   | `/docs/<slug>/`                | Guides and the runbooks; the overview is `/docs/overview/`         |
+   | `/components/<name>/`          | Workbench, guidance, live examples and props for each framework    |
+   | `/recipes/<name>/`             | Complete views and small apps, live and as code                    |
+   | `/theme/`                      | Theme studio: edit tokens, check contrast, export CSS              |
+   | `/icons/`                      | Every icon meaning, and the icon any label pairs with              |
    | `/demo/`, `/demo/solid/`       | The collection dashboard and settings workflow in Svelte and Solid |
    | `/gallery/`, `/gallery/solid/` | Component variants, states, and motion in Svelte and Solid         |
    | `/lab/`                        | Clay surface techniques and browser support                        |
+   | `/llms.txt`                    | The reference for language models; also `/components/<name>.md`    |
 
 3. Run the checks that cover your change. Before running browser tests for the first time, install the browsers with `npx playwright install chromium firefox webkit`.
 
    ```sh
    npm run check        # Reference/type parity, then TypeScript, Svelte, and Astro checks
-   npm test             # Core and MCP unit tests
+   npm test             # Core, iconify and MCP unit tests
    npm run test:e2e     # Playwright against the playground dev server (sidebar, theme, docs, live examples)
    npm run test:packed  # Lint, pack, and test tarballs in fresh framework consumers
    npm run build        # Build workspaces in dependency order

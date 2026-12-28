@@ -59,13 +59,9 @@ Set `inflated` on a supported component or add `data-inflated` to a raw `.clay` 
 
 ## Palette provenance
 
-The draft Biblioplex brand reference (`biblioplex/docs/brand.md` on the `branding` branch) supplied Source Sans 3 and the 3px focus ring. No palette uses its colors since Tidal Pool became the default and Coral Reef replaced Archive Teal, the palette that carried the documented teal. All palette colors are prototype choices, not brand-approved.
-
 | Token or value                                                                 | Source or decision                                                                                                                                                                         |
 | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Source Sans 3 (400 and 600), 3px focus ring                                    | Documented                                                                                                                                                                                 |
 | `--clay-page` and `--clay-surface` in every palette and mode                   | Derived from the palette hue by the backdrop rule above                                                                                                                                    |
 | Role fills, `*-on`, `*-ink`, `--clay-ink-muted`, `--clay-edge`, `--clay-focus` | Chosen per palette theme (Coral Reef: coral pink, lagoon turquoise, sea grass, yellow tang, fire coral, deep ocean) to meet 4.5:1 text and 3:1 edge and focus contrast; tests enforce both |
-| Documented but unused                                                          | Primary `#008282`, dark page `#102629`, `#193639`, `#456063`, `#789495`, `#006969`, Source Serif 4, Ink `#343240`, and Parchment `#f3ead2`                                                 |
 
-The draft brand rules say not to recolor status colors in the host app. Claymo defines its own for the prototype; an integrating app should set `--clay-success`, `--clay-error`, and the other role tokens to its own approved values.
+If your app already has status colors, set `--clay-success`, `--clay-error`, and the other role tokens to them.

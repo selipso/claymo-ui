@@ -1,7 +1,7 @@
 ---
 import type { HTMLAttributes } from "astro/types";
+import { message } from "@claymo/core";
 import {
-  autocompleteDefaults,
   autocompleteInputValue,
   autocompleteSelectedValues,
   normalizeAutocompleteOptions,
@@ -38,8 +38,8 @@ const {
   "aria-describedby": describedBy,
   class: className,
   filterSelectedOptions = false,
-  noOptionsText = autocompleteDefaults.noOptionsText,
-  addOptionText = autocompleteDefaults.addOptionText,
+  noOptionsText = message("noOptions", {}, Astro.currentLocale),
+  addOptionText = message("addOption", {}, Astro.currentLocale),
 } = Astro.props;
 const id = idProp ?? instanceId("clay-ac");
 const labelId = `${id}-label`;
@@ -68,6 +68,8 @@ const recipe = textFieldRecipe({
   data-filter-selected-options={filterSelectedOptions ? "" : undefined}
   data-add-option-text={addOptionText}
   data-name={name}
+  data-remove-text={message("remove", {}, Astro.currentLocale)}
+  data-select-text={message("selectValue", {}, Astro.currentLocale)}
 >
   <label class="clay-text-field__label" id={labelId} for={id}>
     {label}
@@ -106,7 +108,7 @@ const recipe = textFieldRecipe({
         value={autocompleteInputValue(normalized, selected, multiple)}
       />
     </div>
-    <div class="clay clay-autocomplete__popup" hidden>
+    <div class="clay clay-popup clay-autocomplete__popup" hidden>
       <div
         class="clay-autocomplete__list"
         id={listId}
@@ -136,6 +138,7 @@ const recipe = textFieldRecipe({
 </div>
 
 <script>
+  import "./client-setup.ts";
   import { upgradeAutocompletes } from "@claymo/core/behavior/input";
   import { onEveryPage } from "./lifecycle.ts";
   onEveryPage(upgradeAutocompletes);

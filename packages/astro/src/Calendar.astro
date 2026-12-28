@@ -1,0 +1,34 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { getLocale } from "@claymo/core";
+import {
+  calendarHtml,
+  calendarOptionNames,
+  omitOptions,
+  pickOptions,
+  type CalendarOptions,
+} from "@claymo/core/calendar";
+
+/** A month grid for choosing a day or a range. Changes fire `clay-change` with the value. */
+type Props = Omit<HTMLAttributes<"div">, keyof CalendarOptions | "role"> & CalendarOptions;
+
+const { class: className, locale = Astro.currentLocale ?? getLocale(), ...props } = Astro.props;
+const options = {
+  ...pickOptions(props as CalendarOptions, calendarOptionNames),
+  locale,
+};
+---
+
+<div
+  {...omitOptions(props, calendarOptionNames)}
+  class:list={["clay-calendar", className]}
+  data-clay-calendar={JSON.stringify(options)}
+  set:html={calendarHtml(options)}
+/>
+
+<script>
+  import "./client-setup.ts";
+  import { upgradeCalendars } from "@claymo/core/behavior/calendar";
+  import { onEveryPage } from "./lifecycle.ts";
+  onEveryPage(upgradeCalendars);
+</script>

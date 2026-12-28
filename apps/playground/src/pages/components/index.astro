@@ -1,56 +1,81 @@
 ---
-import { getComponent, listComponents } from "@claymo/core/reference";
 import Shell from "../../layouts/Shell.astro";
+import { catalog } from "../../lib/catalog";
 import { componentHref } from "../../lib/nav";
 
-const components = listComponents("astro").map((name) => ({
-  name,
-  href: componentHref(name),
-  purpose: getComponent("astro", name).purpose,
-}));
+const total = catalog.reduce((sum, { entries }) => sum + entries.length, 0);
+/** The first sentence says what it is; the component's page has the rest. */
+const summary = (purpose: string) =>
+  /^.*?[.:](?=\s|$)/.exec(purpose)?.[0].replace(/:$/, ".") ?? purpose;
 ---
 
-<Shell title="Components">
-  <main class="prose">
-    <h1>Components</h1>
-    <p>
-      Every component is available in <code>@claymo/astro</code>, <code>@claymo/svelte</code> and
-      <code>@claymo/solid</code>. Each page shows live examples, source code, props, content and
-      events for each framework. The same data is what the MCP server gives coding agents.
+<Shell
+  title="Components"
+  description={`${total} Claymo components for Astro, Svelte and Solid, with live previews, props and examples.`}
+>
+  <main class="page">
+    <h1 class="page-title">Components</h1>
+    <p class="page-lead">
+      {total} components with the same names in <code>@claymo/astro</code>,{" "}
+      <code>@claymo/svelte</code> and <code>@claymo/solid</code>. Each page has a workbench, live
+      examples and every prop. Coding agents get the same data from the{" "}
+      <a href="/docs/mcp/">MCP server</a>.
     </p>
-    <ul class="component-list">
-      {components.map(({ name, href, purpose }) => (
-        <li>
-          <a href={href}>{name}</a>
-          <span>{purpose}</span>
-        </li>
+    <div class="component-list">
+      {catalog.map(({ title, entries }) => (
+        <section>
+          <h2>{title}</h2>
+          <ul>
+            {entries.map(({ name, purpose }) => (
+              <li>
+                <a href={componentHref(name)}>{name}</a>
+                <p>{summary(purpose)}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
       ))}
-    </ul>
+    </div>
   </main>
 </Shell>
 
 <style>
-  .component-list {
+  section {
     display: grid;
-    gap: 12px;
+    grid-template-columns: 11rem minmax(0, 1fr);
+    gap: 8px 32px;
+    padding-block: 28px;
+    border-block-start: var(--clay-border-width) solid
+      color-mix(in oklab, var(--clay-edge), transparent 60%);
+  }
+  h2 {
+    margin: 0;
+    font-size: 1.375rem;
+    letter-spacing: -0.015em;
+  }
+  ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    gap: 20px 32px;
+    margin: 0;
     padding: 0;
     list-style: none;
   }
-
-  .component-list li {
-    display: grid;
-    grid-template-columns: 11rem minmax(0, 1fr);
-    gap: 16px;
-  }
-
-  .component-list a {
+  li a {
+    display: inline-block;
+    padding-block: 2px;
+    font-size: 1.125rem;
     font-weight: 600;
   }
-
-  @media (max-width: 599px) {
-    .component-list li {
+  p {
+    margin: 0;
+  }
+  li p {
+    color: var(--clay-ink-muted);
+  }
+  @media (max-width: 899px) {
+    section {
       grid-template-columns: minmax(0, 1fr);
-      gap: 2px;
     }
   }
 </style>

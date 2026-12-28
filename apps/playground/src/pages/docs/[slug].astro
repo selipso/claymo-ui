@@ -3,8 +3,10 @@ import { getCollection } from "astro:content";
 import DocPage from "../../components/DocPage.astro";
 
 export async function getStaticPaths() {
-  const docs = await getCollection("docs", ({ id }) => id !== "index");
-  return docs.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+  return (await getCollection("docs")).map((entry) => ({
+    params: { slug: entry.id === "index" ? "overview" : entry.id },
+    props: { entry },
+  }));
 }
 ---
 

@@ -1,6 +1,6 @@
 # Runbook
 
-Release workspaces: `@claymo/core`, `@claymo/svelte`, `@claymo/astro`, `@claymo/solid`, and `@claymo/mcp`. Keep versions in lockstep. `apps/playground` and `fixtures/*` are never published.
+Release workspaces: `@claymo/core`, `@claymo/svelte`, `@claymo/astro`, `@claymo/solid`, `@claymo/iconify`, and `@claymo/mcp`. Keep versions in lockstep. `apps/playground` and `fixtures/*` are never published.
 
 ## Run the playground from a clone
 
@@ -27,7 +27,7 @@ Release workspaces: `@claymo/core`, `@claymo/svelte`, `@claymo/astro`, `@claymo/
 **Steps:**
 
 1. `npm run check` — the public MCP reference must match bridge types and each workspace must type-check. To isolate reference drift, run `npm run check:contracts`.
-2. `npm test` — expected: all core and MCP server tests pass.
+2. `npm test` — expected: all core, iconify and MCP server tests pass.
 3. `npm run test:e2e` — expected: all playground tests pass.
 4. `npm run test:packed` — expects successful SvelteKit and Solid setup checks, passing Playwright runs, and `Packed consumers passed: <temp dir>`. Independent consumers install tarballs, query the installed MCP server, compare exports, and build its examples. The Solid fixture checks both the Node/server and browser builds, hydration and interactive controls. Update component contracts and `packages/core/reference/` together.
 
@@ -37,20 +37,21 @@ Release workspaces: `@claymo/core`, `@claymo/svelte`, `@claymo/astro`, `@claymo/
 
 ## Publish
 
-**Purpose:** release the five publishable workspaces at one version.
+**Purpose:** release the six publishable workspaces at one version.
 
 **Preconditions:** release candidate verified (above) on a clean `main`; npm account with publish rights on the `@claymo` scope; `npm whoami` succeeds; 2FA device at hand.
 
 **Steps:**
 
-1. Bump every publishable workspace to `X.Y.Z`; set `@claymo/core` in each dependent workspace and the playground's `@claymo/*` dependencies to that exact version.
+1. Bump every publishable workspace to `X.Y.Z`; set `@claymo/core` in each dependent workspace, `@claymo/iconify` in `packages/mcp` and `packages/astro`, and the playground's `@claymo/*` dependencies to that exact version.
 2. `npm install` — refreshes the lockfile; expected: no `ETARGET` errors.
 3. `npm run test:packed` — must pass on the bumped versions.
 4. Commit and tag: `git commit -am "release: vX.Y.Z" && git tag vX.Y.Z`.
-5. Publish core first, then the dependents (`prepack` rebuilds `dist`):
+5. Publish core first, then the packages that depend on it, and the MCP server last (`prepack` rebuilds `dist`):
    ```sh
    npm publish -w @claymo/core
-   npm publish -w @claymo/svelte -w @claymo/astro -w @claymo/solid -w @claymo/mcp
+   npm publish -w @claymo/svelte -w @claymo/astro -w @claymo/solid -w @claymo/iconify
+   npm publish -w @claymo/mcp
    ```
 6. `git push --follow-tags`.
 

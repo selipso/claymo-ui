@@ -29,7 +29,8 @@ for (const bridge of ["astro", "svelte"]) {
 
     test("list icons are decorative by default", async ({ page }) => {
       await page.goto(`/reference/${bridge}/ListItemIcon-1/`);
-      const icons = page.locator(".clay-list-item-icon");
+      // One per row: the icon matched to the text gives way to the row's own.
+      const icons = page.locator(".clay-list-item-icon:visible");
       await expect(icons).toHaveCount(2);
       for (const icon of await icons.all())
         await expect(icon).toHaveAttribute("aria-hidden", "true");

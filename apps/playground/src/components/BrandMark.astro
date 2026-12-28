@@ -1,0 +1,32 @@
+---
+interface Props {
+  size?: number;
+}
+const { size = 28 } = Astro.props;
+---
+
+<span class="brand-mark clay" style={`--mark: ${size}px`} aria-hidden="true"></span>
+
+<style>
+  /* A lump of clay with a thumbprint pressed into it. The favicon draws the same shape. */
+  .brand-mark {
+    --clay-color: var(--clay-primary);
+    --clay-d: calc(var(--mark) / 9);
+    --clay-radius: calc(var(--mark) * 0.36);
+    position: relative;
+    display: inline-block;
+    flex: none;
+    width: var(--mark);
+    height: var(--mark);
+  }
+  .brand-mark::after {
+    content: "";
+    position: absolute;
+    inset: 27%;
+    border-radius: 50%;
+    background: var(--clay-primary);
+    box-shadow:
+      inset calc(var(--mark) / 14) calc(var(--mark) / 12) calc(var(--mark) / 9) var(--clay-shade),
+      inset calc(var(--mark) / -20) calc(var(--mark) / -20) calc(var(--mark) / 12) var(--clay-light);
+  }
+</style>

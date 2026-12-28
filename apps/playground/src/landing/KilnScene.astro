@@ -1,0 +1,348 @@
+---
+import {
+  Avatar,
+  Button,
+  Card,
+  Chip,
+  CircularProgress,
+  FormControlLabel,
+  IconButton,
+  LinearProgress,
+  List,
+  ListItem,
+  ListItemIcon,
+  ListItemText,
+  Slider,
+  Switch,
+  TextField,
+} from "@claymo/astro";
+
+const classes = [
+  { name: "Wheel throwing", detail: "Mara Lind, 19:00", initials: "ML" },
+  { name: "Glaze chemistry", detail: "Tomás Reyes, 20:30", initials: "TR" },
+];
+const glazes = ["Celadon", "Tenmoku", "Shino", "Majolica", "Ash", "Copper red", "Chun"];
+---
+
+{/* A pottery studio's control board: every part is a real component you can use. */}
+<section class="tray" aria-label="Live sample: a pottery studio">
+  <Card class="kiln" as="section" aria-labelledby="kiln-title" data-kiln>
+    <div class="kiln__head">
+      <h2 id="kiln-title">Kiln 4</h2>
+      <Chip label="Cone 10" size="small" icon={false} />
+    </div>
+    <p class="kiln__heat">
+      <output for="kiln-heat" data-kiln-heat>
+        1,222
+      </output>
+      <span>°C</span>
+    </p>
+    <Slider
+      id="kiln-heat"
+      aria-label="Target temperature"
+      min={600}
+      max={1300}
+      step={1}
+      defaultValue={1222}
+    />
+    <div class="kiln__actions">
+      <Button size="large" icon={false} data-kiln-start>
+        Start firing
+      </Button>
+      <p role="status" data-kiln-status>
+        Loaded with 34 pieces
+      </p>
+    </div>
+    <LinearProgress aria-label="Firing progress" variant="determinate" value={0} data-kiln-bar />
+  </Card>
+
+  <Card class="tonight" as="section">
+    <List subheader="Tonight">
+      {classes.map(({ name, detail, initials }) => (
+        <ListItem>
+          <ListItemIcon>
+            <Avatar size="small">{initials}</Avatar>
+          </ListItemIcon>
+          <ListItemText primary={name} secondary={detail} icon={false} />
+        </ListItem>
+      ))}
+    </List>
+  </Card>
+
+  <Card class="shelf" as="section" aria-labelledby="shelf-title">
+    <h2 id="shelf-title">Find a glaze</h2>
+    <TextField
+      label="Glaze"
+      type="search"
+      icon={false}
+      placeholder="Try ten"
+      suggestions={glazes}
+      fullWidth
+    />
+    <div class="shelf__row">
+      {["Matte", "Gloss", "Food safe"].map((label, at) => (
+        <Chip
+          {label}
+          clickable
+          icon={false}
+          variant="outlined"
+          aria-pressed={at === 1 ? "true" : "false"}
+          data-shelf-chip
+        />
+      ))}
+    </div>
+  </Card>
+
+  <Card class="room" as="section" aria-labelledby="room-title">
+    <div class="room__meter">
+      <CircularProgress
+        aria-label="Humidity"
+        variant="determinate"
+        value={46}
+        size={92}
+        thickness={5}
+        color="secondary"
+      />
+      <span aria-hidden="true">46%</span>
+    </div>
+    <div>
+      <h2 id="room-title">Drying room</h2>
+      <FormControlLabel label="Fan">
+        <Switch slot="control" defaultChecked />
+      </FormControlLabel>
+    </div>
+  </Card>
+
+  <div class="tools" role="group" aria-label="Studio shortcuts">
+    <IconButton size="large" aria-label="Add a class" color="primary">
+      <svg
+        viewBox="0 0 24 24"
+        width="26"
+        height="26"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+    </IconButton>
+    <IconButton size="large" aria-label="Save for later" data-tool-toggle aria-pressed="false">
+      <svg
+        viewBox="0 0 24 24"
+        width="26"
+        height="26"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.25"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.400-7.500 10-7.500 10Z" />
+      </svg>
+    </IconButton>
+    <IconButton size="large" aria-label="Alerts" color="secondary">
+      <svg
+        viewBox="0 0 24 24"
+        width="26"
+        height="26"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.25"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6M10 20h4" />
+      </svg>
+    </IconButton>
+  </div>
+</section>
+
+<script>
+  const heat = new Intl.NumberFormat("en");
+  let timer = 0;
+
+  document.addEventListener("input", ({ target }) => {
+    if (!(target instanceof HTMLInputElement) || target.id !== "kiln-heat") return;
+    document.querySelector("[data-kiln-heat]")!.textContent = heat.format(target.valueAsNumber);
+  });
+
+  document.addEventListener("click", ({ target }) => {
+    if (!(target instanceof Element)) return;
+    const pressed = target.closest<HTMLElement>("[data-shelf-chip], [data-tool-toggle]");
+    const toggle = pressed?.matches("[aria-pressed]")
+      ? pressed
+      : pressed?.querySelector("[aria-pressed]");
+    toggle?.setAttribute("aria-pressed", String(toggle.getAttribute("aria-pressed") !== "true"));
+    if (target.closest("[data-kiln-start]")) fire();
+  });
+
+  /** A firing in six seconds. */
+  function fire() {
+    const kiln = document.querySelector<HTMLElement>("[data-kiln]")!;
+    const label = kiln.querySelector("[data-kiln-start] .clay-button__label")!;
+    const status = kiln.querySelector("[data-kiln-status]")!;
+    const running = timer !== 0;
+    clearInterval(timer);
+    timer = 0;
+    setProgress(kiln, 0);
+    label.textContent = running ? "Start firing" : "Stop firing";
+    status.textContent = running ? "Stopped. Cooling down" : "Heating";
+    if (running) return;
+    let percent = 0;
+    timer = window.setInterval(() => {
+      percent += 2;
+      setProgress(kiln, percent);
+      if (percent < 100) return;
+      clearInterval(timer);
+      timer = 0;
+      label.textContent = "Start firing";
+      status.textContent = "At temperature";
+    }, 120);
+  }
+
+  function setProgress(kiln: HTMLElement, percent: number) {
+    const bar = kiln.querySelector<HTMLElement>("[data-kiln-bar]")!;
+    bar.setAttribute("aria-valuenow", String(percent));
+    const fill = bar.querySelector<HTMLElement>(".clay-linear-progress__bar")!;
+    fill.style.setProperty("--clay-linear-progress-fraction", String(percent / 100));
+    fill.toggleAttribute("data-empty", percent === 0);
+  }
+
+  document.addEventListener("astro:before-swap", () => {
+    clearInterval(timer);
+    timer = 0;
+  });
+</script>
+
+<style>
+  /* The tray is a mould: a deep well in a darker clay that the parts sit in. */
+  .tray {
+    --tray: color-mix(in oklab, var(--clay-primary) 26%, var(--clay-surface));
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 4fr);
+    grid-template-areas:
+      "kiln tonight room"
+      "kiln shelf tools";
+    gap: clamp(18px, 2.2vw, 30px);
+    padding: clamp(18px, 3vw, 40px);
+    border-radius: clamp(36px, 5vw, 64px);
+    background: var(--tray);
+    box-shadow:
+      inset 10px 14px 30px oklch(from var(--tray) calc(l - 0.22) calc(c * 1.1) h / 0.9),
+      inset -8px -8px 20px color-mix(in oklab, var(--tray), white 35%);
+  }
+  @supports (corner-shape: squircle) {
+    .tray {
+      corner-shape: squircle;
+      border-radius: clamp(48px, 7vw, 96px);
+    }
+  }
+  .tray h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    line-height: 1.2;
+  }
+  .tray p {
+    margin: 0;
+  }
+  .kiln {
+    grid-area: kiln;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: clamp(20px, 2.6vw, 36px);
+  }
+  .kiln__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .kiln .kiln__heat {
+    margin-block: auto 0;
+    font-size: clamp(4.25rem, 2.6rem + 5.4vw, 8rem);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.055em;
+    line-height: 0.95;
+  }
+  .kiln__heat span {
+    margin-inline-start: 0.12em;
+    color: var(--clay-ink-muted);
+    font-size: 0.34em;
+    letter-spacing: 0;
+    vertical-align: 1.05em;
+  }
+  .kiln__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 20px;
+  }
+  .kiln__actions p {
+    color: var(--clay-ink-muted);
+  }
+  .tonight {
+    grid-area: tonight;
+    padding: 14px 10px;
+  }
+  .shelf {
+    grid-area: shelf;
+    display: grid;
+    align-content: center;
+    gap: 16px;
+    padding: clamp(20px, 2.2vw, 30px);
+  }
+  .shelf__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .room {
+    grid-area: room;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 18px;
+    padding: clamp(18px, 2vw, 26px);
+  }
+  .room h2 {
+    margin-block-end: 8px;
+  }
+  .room__meter {
+    position: relative;
+    display: grid;
+    place-items: center;
+  }
+  .room__meter span {
+    position: absolute;
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+  .tools {
+    grid-area: tools;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    gap: 16px;
+  }
+  @media (max-width: 1099px) {
+    .tray {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-areas:
+        "kiln kiln"
+        "tonight room"
+        "shelf tools";
+    }
+  }
+  @media (max-width: 719px) {
+    .tray {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "kiln" "tools" "shelf" "tonight" "room";
+      margin-inline: -6px;
+    }
+  }
+</style>

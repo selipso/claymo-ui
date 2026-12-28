@@ -1,35 +1,31 @@
 # @claymo/mcp
 
-Read-only stdio MCP server for Claymo themes, setup files, and component references.
+Read-only stdio MCP server for Claymo. It finds components for a need, returns exact props, guidance and examples for Astro, Svelte or Solid, and reviews the code an agent wrote.
 
-## Install and configure
+## Install
 
-Requires Node 22.12+. The client commands below run the package with `npx`. To install the `claymo-mcp` binary as a project dependency, run `npm install --save-dev @claymo/mcp`.
+Requires Node 22.12+. Run it in the project directory so it can detect the framework.
 
-opencode (`opencode.json`):
-
-```json
-{
-  "$schema": "https://opencode.ai/config.json",
-  "mcp": {
-    "claymo": { "type": "local", "command": ["npx", "-y", "@claymo/mcp"], "enabled": true }
-  }
-}
+```sh
+claude mcp add claymo -- npx -y @claymo/mcp   # Claude Code
+codex mcp add claymo -- npx -y @claymo/mcp    # Codex
 ```
 
-Clients that use `mcpServers` (Claude Desktop, Cursor and others):
+Cursor, Claude Desktop and other clients that use `mcpServers`:
 
 ```json
 { "mcpServers": { "claymo": { "command": "npx", "args": ["-y", "@claymo/mcp"] } } }
 ```
 
-Run the server in the project directory so it can detect Astro, Svelte, or Solid. Pass `--framework solid` to select Solid 2 in a mixed workspace. Solid setup returns a Vite starter; its examples are complete TSX components.
+Append `--framework astro|svelte|solid` when a project uses more than one.
 
 ## Tools
 
-1. `list_themes`: find a palette and mode.
-2. `get_setup`: generate the install command and setup files.
-3. `list_components`: find components for the target framework.
-4. `get_components`: fetch props, content, events, and examples for the selected components.
+- Find: `find_components`, `list_recipes`, `get_recipe`, `list_components`
+- Build: `get_components`, `get_design_principles`, `find_icon`
+- Review: `review_usage`
+- Install Claymo in a project: `list_themes`, `get_setup`
 
-See the [MCP guide in the repository](https://github.com/selipso/claymo-ui/blob/main/docs/mcp.md) for tool arguments, framework detection, Svelte islands, and the programmatic reference.
+It also serves `claymo://principles` and `claymo://component/{framework}/{name}` as resources, and the prompts `build_ui` and `review_ui`.
+
+See the [MCP guide](https://claymo.neocyb.org/docs/mcp/) for VS Code and opencode, tool arguments, what the review checks, and a worked example.

@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /examples/
+Disallow: /preview/
+
+Sitemap: https://claymo.neocyb.org/sitemap-index.xml

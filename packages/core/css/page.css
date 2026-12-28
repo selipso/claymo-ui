@@ -10,6 +10,12 @@ body {
   font: 400 1rem/1.5 var(--clay-font);
 }
 
+/* Browsers pick link colors for white pages; they fail contrast on clay. Zero specificity, so any
+ * rule of yours wins. */
+:where(a[href]) {
+  color: var(--clay-primary-ink);
+}
+
 :focus-visible {
   outline: 3px solid var(--clay-focus);
   outline-offset: 3px;

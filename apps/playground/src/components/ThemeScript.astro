@@ -11,6 +11,8 @@ import { THEME_CHANGE_EVENT, THEME_STORAGE } from "../lib/theme";
       var mode = localStorage.getItem(keys.mode);
       var palette = localStorage.getItem(keys.palette);
       var motion = localStorage.getItem(keys.motion);
+      // A preview frame can be pinned to one mode by the page around it.
+      if (window.clayFrameMode) mode = window.clayFrameMode;
       if (mode === "light" || mode === "dark") root.dataset.theme = mode;
       else delete root.dataset.theme;
       if (palette && palette !== "default") root.dataset.palette = palette;
@@ -25,6 +27,7 @@ import { THEME_CHANGE_EVENT, THEME_STORAGE } from "../lib/theme";
   if (!window.clayThemeListening) {
     window.clayThemeListening = true;
     document.addEventListener("astro:after-swap", applyTheme);
+    window.addEventListener("clay-frame-mode", applyTheme);
     window.addEventListener("storage", (event) => {
       var watched = [keys.mode, keys.palette, keys.motion];
       if (event.key !== null && watched.indexOf(event.key) < 0) return;

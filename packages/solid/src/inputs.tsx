@@ -8,24 +8,31 @@ import {
   createUniqueId,
   flush,
   onSettled,
+  untrack,
   useContext,
 } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import {
   checkboxRecipe,
+  fieldIconMarkup,
+  iconMarkups,
+  message,
+  type IconProp,
   type CheckboxOptions,
   type Color,
   type MotionPreset,
   type Size,
 } from "@claymo/core";
 import { bindIndeterminate } from "@claymo/core/behavior/checkbox";
+import { attachSelect, attachSuggestions, floatPopup } from "@claymo/core/behavior/input";
 import {
   addAutocompleteValue,
-  autocompleteDefaults,
   autocompleteInputValue,
   autocompleteSelectedValues,
   autocompleteValue,
+  autofillToken,
   filterAutocompleteOptions,
+  highlightMatch,
   nextAutocompleteIndex,
   normalizeAutocompleteOptions,
   removeAutocompleteValue,
@@ -37,6 +44,7 @@ import {
   type AutocompleteProps as CoreAutocompleteProps,
   type AutocompleteValue,
   type RadioGroupOption,
+  type Suggestions,
   type TextFieldOption,
 } from "@claymo/core/input";
 import { Chip } from "./actions.js";
@@ -557,6 +565,12 @@ export interface TextFieldProps extends Omit<
   wrap?: JSX.TextareaHTMLAttributes<HTMLTextAreaElement>["wrap"];
   select?: boolean;
   options?: readonly TextFieldOption[];
+  /** With `select`: open the browser's own menu instead of the Claymo one. */
+  native?: boolean;
+  /** Values offered while typing; any text is still allowed. `"email"` completes mail domains. */
+  suggestions?: Suggestions;
+  /** Icon at the start of the field: a word or icon name for the resolver, or icon data. */
+  icon?: IconProp;
   size?: ControlSize;
   color?: Color;
   value?: FieldValue;
@@ -580,7 +594,11 @@ export function TextField(props: TextFieldProps) {
     "cols",
     "wrap",
     "select",
+    "native",
+    "suggestions",
+    "icon",
     "options",
+    "autocomplete",
     "size",
     "color",
     "id",
@@ -608,6 +626,9 @@ export function TextField(props: TextFieldProps) {
   const id = () => (typeof props.id === "string" ? props.id : uid);
   const startAdornment = createMemo(() => props.startAdornment);
   const endAdornment = createMemo(() => props.endAdornment);
+  const iconHtml = createMemo(() =>
+    startAdornment() ? undefined : fieldIconMarkup(props.icon, !props.select && props.type),
+  );
   const recipe = createMemo(() =>
     textFieldRecipe({
       id: id(),
@@ -619,7 +640,7 @@ export function TextField(props: TextFieldProps) {
       fullWidth: props.fullWidth,
       select: props.select,
       multiline: props.multiline,
-      hasStart: !!startAdornment(),
+      hasStart: !!(startAdornment() || iconHtml()),
       hasEnd: !!endAdornment(),
       helperText: props.helperText,
       describedBy: props["aria-describedby"] || undefined,
@@ -642,6 +663,23 @@ export function TextField(props: TextFieldProps) {
         if (field && value() !== undefined) setValue(field, value() ?? "");
       },
     ),
+  );
+
+  createEffect(
+    () => !!props.select && !props.multiline && !props.native,
+    (custom) => {
+      const field = custom && select();
+      return field ? attachSelect(field).destroy : undefined;
+    },
+  );
+  createEffect(
+    () => !!props.suggestions && !props.select && !props.multiline,
+    (suggesting) => {
+      const field = root.querySelector<HTMLInputElement>("input.clay-text-field__input");
+      return suggesting && field
+        ? attachSuggestions(field, () => untrack(() => props.suggestions))
+        : undefined;
+    },
   );
 
   function report(event: ChangeEventFor<FieldControl>) {
@@ -679,6 +717,15 @@ export function TextField(props: TextFieldProps) {
             </span>
           )}
         </Show>
+        <Show when={iconHtml()}>
+          {(html) => (
+            <span
+              class="clay-text-field__adornment clay-text-field__adornment--start"
+              aria-hidden="true"
+              innerHTML={html()}
+            />
+          )}
+        </Show>
         {props.multiline ? (
           <textarea
             {...textareaRest}
@@ -689,6 +736,7 @@ export function TextField(props: TextFieldProps) {
             id={id()}
             required={props.required}
             disabled={props.disabled}
+            autocomplete={props.autocomplete}
             rows={props.rows ?? textFieldDefaults.rows}
             cols={props.cols}
             wrap={props.wrap}
@@ -708,6 +756,8 @@ export function TextField(props: TextFieldProps) {
               id={id()}
               required={props.required}
               disabled={props.disabled}
+              data-clay-native={props.native ? "" : undefined}
+              autocomplete={props.autocomplete}
               onInput={input}
               onChange={report}
             >
@@ -747,6 +797,15 @@ export function TextField(props: TextFieldProps) {
             class="clay clay-text-field__input"
             id={id()}
             type={props.type ?? textFieldDefaults.type}
+            autocomplete={
+              props.autocomplete ??
+              (props.suggestions
+                ? "off"
+                : (autofillToken(
+                    typeof props.name === "string" ? props.name : undefined,
+                    props.type,
+                  ) as InputAttributes["autocomplete"]))
+            }
             required={props.required}
             disabled={props.disabled}
             defaultValue={value() ?? ""}
@@ -827,6 +886,10 @@ export function Autocomplete<Multiple extends boolean = false>(props: Autocomple
     input = element;
   };
   let list!: HTMLDivElement;
+  let popup!: HTMLDivElement;
+  const icons = createMemo(() => iconMarkups(matches().items.map(({ label }) => label)));
+
+  onSettled(() => floatPopup(popup.parentElement!, popup));
 
   onSettled(() =>
     listenForReset(
@@ -842,7 +905,7 @@ export function Autocomplete<Multiple extends boolean = false>(props: Autocomple
   );
   createEffect(
     () => needsSelection() && inputValue() !== "",
-    (missing) => input.setCustomValidity(missing ? "Select a value." : ""),
+    (missing) => input.setCustomValidity(missing ? message("selectValue") : ""),
   );
   createEffect(activeId, (current) => {
     if (current) list.children[active()]?.scrollIntoView({ block: "nearest" });
@@ -850,7 +913,7 @@ export function Autocomplete<Multiple extends boolean = false>(props: Autocomple
   createEffect(
     () => (expanded() ? matches().items : undefined),
     (items) => {
-      if (items && list) list.scrollTop = 0;
+      if (items && popup) popup.scrollTop = 0;
     },
   );
   createEffect(
@@ -981,7 +1044,13 @@ export function Autocomplete<Multiple extends boolean = false>(props: Autocomple
             onKeyDown={keydown}
           />
         </div>
-        <div class="clay clay-autocomplete__popup" hidden={!expanded()}>
+        <div
+          ref={(element) => {
+            popup = element;
+          }}
+          class="clay clay-popup clay-autocomplete__popup"
+          hidden={!expanded()}
+        >
           <div
             class="clay-autocomplete__list"
             ref={(element) => {
@@ -1000,7 +1069,7 @@ export function Autocomplete<Multiple extends boolean = false>(props: Autocomple
                     type="button"
                     role="option"
                     tabindex={-1}
-                    class="clay-autocomplete__option"
+                    class="clay-option"
                     id={`${listId()}-${index()}`}
                     aria-selected={selected().includes(item().value) ? "true" : "false"}
                     data-active={active() === index() ? "" : undefined}
@@ -1010,7 +1079,16 @@ export function Autocomplete<Multiple extends boolean = false>(props: Autocomple
                       select(event, item().value);
                     }}
                   >
-                    {item().label}
+                    <Show when={icons()[index()]}>
+                      {(html) => <span class="clay-option__icon" innerHTML={html()} />}
+                    </Show>
+                    <span class="clay-option__text">
+                      <For each={highlightMatch(item().label, draft() ?? "")}>
+                        {(run) =>
+                          run.match ? <mark class="clay-option__match">{run.text}</mark> : run.text
+                        }
+                      </For>
+                    </span>
                   </button>
                 )}
               </For>
@@ -1021,7 +1099,7 @@ export function Autocomplete<Multiple extends boolean = false>(props: Autocomple
             role="status"
             hidden={!expanded() || matches().items.length > 0}
           >
-            {props.noOptionsText ?? autocompleteDefaults.noOptionsText}
+            {props.noOptionsText ?? message("noOptions")}
           </p>
         </div>
       </div>

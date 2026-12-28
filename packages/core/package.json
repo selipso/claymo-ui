@@ -19,6 +19,10 @@
       "types": "./dist/actions.d.ts",
       "default": "./dist/actions.js"
     },
+    "./calendar": {
+      "types": "./dist/calendar.d.ts",
+      "default": "./dist/calendar.js"
+    },
     "./display": {
       "types": "./dist/display.d.ts",
       "default": "./dist/display.js"
@@ -26,6 +30,14 @@
     "./input": {
       "types": "./dist/input.d.ts",
       "default": "./dist/input.js"
+    },
+    "./locales": {
+      "types": "./dist/locales.d.ts",
+      "default": "./dist/locales.js"
+    },
+    "./menu": {
+      "types": "./dist/menu.d.ts",
+      "default": "./dist/menu.js"
     },
     "./overlays": {
       "types": "./dist/overlays.d.ts",
@@ -39,6 +51,10 @@
       "types": "./dist/behavior/actions.d.ts",
       "default": "./dist/behavior/actions.js"
     },
+    "./behavior/calendar": {
+      "types": "./dist/behavior/calendar.d.ts",
+      "default": "./dist/behavior/calendar.js"
+    },
     "./behavior/display": {
       "types": "./dist/behavior/display.d.ts",
       "default": "./dist/behavior/display.js"
@@ -46,6 +62,10 @@
     "./behavior/input": {
       "types": "./dist/behavior/input.d.ts",
       "default": "./dist/behavior/input.js"
+    },
+    "./behavior/menu": {
+      "types": "./dist/behavior/menu.d.ts",
+      "default": "./dist/behavior/menu.js"
     },
     "./behavior/overlays": {
       "types": "./dist/behavior/overlays.d.ts",

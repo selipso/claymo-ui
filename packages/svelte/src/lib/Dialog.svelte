@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack, type Snippet } from "svelte";
   import type { HTMLDialogAttributes } from "svelte/elements";
-  import { dialogRecipe, type DialogCloseReason, type DialogMaxWidth } from "@claymo/core";
+  import { dialogRecipe, message, type DialogCloseReason, type DialogMaxWidth } from "@claymo/core";
   import type { MotionPreset } from "@claymo/core";
   import { actionIconAttrs, closeIconPath } from "@claymo/core/actions";
   import { attachDialog, setDialogOpen } from "@claymo/core/behavior/dialog";
@@ -34,7 +34,7 @@
     fullWidth,
     maxWidth,
     dismissible = false,
-    closeText = "Close",
+    closeText = message("close"),
     title,
     motion,
     class: className,

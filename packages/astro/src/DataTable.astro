@@ -65,7 +65,7 @@ const {
   ...rest
 } = Astro.props;
 
-const locale = { ...dataTableLocaleText, ...localeText };
+const locale = dataTableLocaleText(localeText, Astro.currentLocale);
 const view = dataTableView({
   rows,
   columns: columnDefs,

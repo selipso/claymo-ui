@@ -1,0 +1,148 @@
+---
+import { ButtonGroup, Button } from "@claymo/astro";
+import { listThemes } from "@claymo/core/reference";
+import { paletteTokens } from "../studio/palettes";
+
+const themes = listThemes();
+const pair = (palette: string, token: string) => {
+  const { light, dark } = paletteTokens[palette];
+  return `light-dark(${light[token]}, ${dark[token]})`;
+};
+---
+
+<div class="picker" data-picker>
+  <fieldset>
+    <legend>Pick a clay</legend>
+    <div class="picker__row">
+      {themes.map(({ palette, label, description }) => (
+        <label
+          title={label}
+          style={`--one: ${pair(palette, "primary")}; --two: ${pair(palette, "secondary")}; --body: ${pair(palette, "surface")}`}
+        >
+          <input
+            type="radio"
+            name="landing-palette"
+            value={palette}
+            data-label={label}
+            data-description={description}
+          />
+          <span class="clay picker__blob" aria-hidden="true" />
+          <span class="clay-sr-only">{label}</span>
+        </label>
+      ))}
+    </div>
+  </fieldset>
+  <div class="picker__side">
+    <p data-picker-label>{themes[0].label}</p>
+    <ButtonGroup size="small" variant="outlined" color="default" aria-label="Mode">
+      <Button icon={false} data-picker-mode="light" aria-pressed="false">
+        Light
+      </Button>
+      <Button icon={false} data-picker-mode="dark" aria-pressed="false">
+        Dark
+      </Button>
+    </ButtonGroup>
+  </div>
+</div>
+
+<script>
+  import { readTheme, setTheme, THEME_CHANGE_EVENT, type Mode } from "../lib/theme";
+
+  function sync() {
+    const picker = document.querySelector("[data-picker]");
+    if (!picker) return;
+    const { palette, mode } = readTheme();
+    for (const input of picker.querySelectorAll<HTMLInputElement>("input[type=radio]")) {
+      input.checked = input.value === palette;
+      if (input.checked)
+        picker.querySelector("[data-picker-label]")!.textContent = input.dataset.label!;
+    }
+    const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+    const shown = mode === "system" ? (dark ? "dark" : "light") : mode;
+    for (const button of picker.querySelectorAll<HTMLElement>("[data-picker-mode]"))
+      button.setAttribute("aria-pressed", String(button.dataset.pickerMode === shown));
+  }
+
+  document.addEventListener("astro:page-load", sync);
+  window.addEventListener(THEME_CHANGE_EVENT, sync);
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", sync);
+  document.addEventListener("change", ({ target }) => {
+    if (target instanceof HTMLInputElement && target.name === "landing-palette")
+      setTheme({ palette: target.value });
+  });
+  document.addEventListener("click", ({ target }) => {
+    const button = target instanceof Element && target.closest<HTMLElement>("[data-picker-mode]");
+    if (button) setTheme({ mode: button.dataset.pickerMode as Mode });
+  });
+</script>
+
+<style>
+  .picker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 16px 28px;
+  }
+  fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  legend {
+    padding: 0 0 12px;
+    font-weight: 600;
+  }
+  .picker__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  label {
+    position: relative;
+    display: block;
+    width: 48px;
+    height: 48px;
+    cursor: pointer;
+  }
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  /* Two-tone clay: the palette's primary with its secondary worked in at the corner. */
+  .picker__blob {
+    --clay-color: var(--one);
+    --clay-d: 5px;
+    --clay-radius: 18px;
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(circle at 78% 80%, var(--two) 0 27%, var(--one) 29%);
+    pointer-events: none;
+  }
+  input:focus-visible + .picker__blob {
+    outline: 3px solid var(--clay-focus);
+    outline-offset: 3px;
+  }
+  /* The chosen one is pushed in, and carries a check so color is not the only cue. */
+  input:checked + .picker__blob {
+    box-shadow:
+      0 0 0 3px var(--clay-page),
+      0 0 0 5px var(--clay-ink),
+      var(--clay-well);
+  }
+  .picker__side {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 48px;
+  }
+  .picker__side p {
+    min-width: 8.2em;
+    margin: 0;
+  }
+</style>

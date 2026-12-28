@@ -1,0 +1,155 @@
+---
+import { Button, DatePicker, Dialog, EventCalendar, TextField, Typography } from "@claymo/astro";
+---
+
+<main class="event-planner">
+  <header class="event-planner-row">
+    <div>
+      <Typography variant="overline" color="primary">
+        Studio calendar
+      </Typography>
+      <Typography variant="h4" as="h1">
+        Event planner
+      </Typography>
+    </div>
+    <Button data-action="add">Add event</Button>
+  </header>
+  <Typography variant="body2" color="text.secondary">
+    Choose an event to edit it. Times are local.
+  </Typography>
+  <EventCalendar
+    class="event-planner-calendar"
+    aria-label="Studio schedule"
+    defaultView="agenda"
+    events={[]}
+  />
+  <div role="status">
+    <Typography variant="body2" color="text.secondary">
+      <span data-message></span>
+    </Typography>
+  </div>
+  <Dialog title="Event details" dismissible id={crypto.randomUUID()}>
+    <form class="event-planner-stack">
+      <TextField fullWidth name="title" label="Title" required pattern=".*\S.*" />
+      <DatePicker label="Date" name="date" fullWidth required />
+      <div class="event-planner-times">
+        <TextField fullWidth name="start" type="time" label="Starts" required />
+        <TextField fullWidth name="end" type="time" label="Ends" required />
+      </div>
+      <div role="alert">
+        <Typography variant="body2" color="error">
+          <span data-warning></span>
+        </Typography>
+      </div>
+      <Button type="submit">Save event</Button>
+    </form>
+  </Dialog>
+</main>
+<script>
+  import { updateDatePicker, updateEventCalendar } from "@claymo/core/behavior/calendar";
+  import { findConflicts, today, type CalendarEvent } from "@claymo/core/calendar";
+  // Dates are read in the browser: a static page keeps the day it was built on.
+  const day = today();
+  const initial: CalendarEvent[] = [
+    { id: "sync", title: "Studio standup", start: day + "T09:00", end: day + "T09:30" },
+    {
+      id: "review",
+      title: "Design review",
+      start: day + "T14:00",
+      end: day + "T15:00",
+      color: "secondary",
+    },
+  ];
+  function init() {
+    for (const root of document.querySelectorAll<HTMLElement>(".event-planner")) {
+      if (root.dataset.ready) continue;
+      root.dataset.ready = "true";
+      const find = <T extends HTMLElement = HTMLElement>(selector: string) =>
+        root.querySelector<T>(selector)!;
+      const dialog = find<HTMLDialogElement>("dialog");
+      const form = find<HTMLFormElement>("form");
+      const calendar = find(".event-planner-calendar");
+      let events = initial;
+      let selected = day;
+      updateEventCalendar(calendar, { events, date: selected });
+      let id = "";
+      const warning = find("[data-warning]");
+      root.addEventListener("clay-date-change", (event) => (selected = event.detail.date));
+      root.addEventListener("clay-event-click", (event) => edit(event.detail.id));
+      find("[data-action=add]").onclick = () => edit();
+      form.onsubmit = save;
+      function edit(key?: string) {
+        const item = events.find((entry) => entry.id === key);
+        id = item?.id ?? crypto.randomUUID();
+        warning.textContent = "";
+        find<HTMLInputElement>("[name=title]").value = item?.title ?? "";
+        find<HTMLInputElement>("[name=start]").value = item?.start.slice(11) ?? "10:00";
+        find<HTMLInputElement>("[name=end]").value = item?.end?.slice(11) ?? "11:00";
+        updateDatePicker(find("[name=date]"), { value: item?.start.slice(0, 10) ?? selected });
+        dialog.showModal();
+      }
+      function save(event: SubmitEvent) {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget as HTMLFormElement);
+        const on = String(data.get("date"));
+        const key = id;
+        const item = {
+          ...events.find((entry) => entry.id === key),
+          id: key,
+          title: String(data.get("title")).trim(),
+          start: on + "T" + data.get("start"),
+          end: on + "T" + data.get("end"),
+        };
+        if (item.end <= item.start) {
+          warning.textContent = "End time must be later than start time.";
+          return;
+        }
+        const next = [...events.filter((entry) => entry.id !== key), item];
+        const conflict = findConflicts(next).get(key)?.[0];
+        if (conflict) {
+          warning.textContent =
+            "Overlaps " +
+            next.find((entry) => entry.id === conflict)!.title +
+            ". Choose another time.";
+          return;
+        }
+        events = next;
+        selected = on;
+        dialog.close();
+        updateEventCalendar(calendar, { events, date: selected });
+        find("[data-message]").textContent = "Saved: " + item.title;
+      }
+    }
+  }
+  init();
+  document.addEventListener("astro:page-load", init);
+</script>
+<style>
+  .event-planner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    max-inline-size: 820px;
+    margin-inline: auto;
+    color: var(--clay-ink);
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+  .event-planner-stack {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .event-planner-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .event-planner-times {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(144px, 100%), 1fr));
+    gap: 16px;
+  }
+</style>

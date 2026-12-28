@@ -1,4 +1,14 @@
-export type AutocompleteOption = string | { label: string; value?: string };
+import { message } from "./locale.ts";
+import { rankMatches, searchEntry, searchText, type SearchEntry } from "./search.ts";
+
+export type AutocompleteOption =
+  | string
+  | {
+      label: string;
+      value?: string;
+      /** Extra words that find this option but are not shown. */
+      keywords?: readonly string[];
+    };
 export type AutocompleteValue<Multiple extends boolean = boolean> = Multiple extends true
   ? string[]
   : string | null;
@@ -24,17 +34,12 @@ export interface AutocompleteProps<Multiple extends boolean = boolean> {
   addOptionText?: string;
 }
 
-export const autocompleteDefaults = {
-  addOptionText: 'Add "{input}"',
-  noOptionsText: "No options",
-} as const;
-
 interface AutocompleteItem {
   label: string;
   value: string;
 }
 
-type NormalizedOption = AutocompleteItem & { searchLabel: string };
+type NormalizedOption = AutocompleteItem & { entry: SearchEntry };
 
 /** The first option for each value supplies its display label and position in the list. */
 export function normalizeAutocompleteOptions(options: readonly AutocompleteOption[]) {
@@ -42,8 +47,9 @@ export function normalizeAutocompleteOptions(options: readonly AutocompleteOptio
   for (const option of options) {
     const label = typeof option === "string" ? option : option.label;
     const value = typeof option === "string" ? option : (option.value ?? label);
+    const keywords = typeof option === "string" ? undefined : option.keywords;
     if (!normalized.has(value))
-      normalized.set(value, { label, value, searchLabel: label.toLowerCase() });
+      normalized.set(value, { label, value, entry: searchEntry(label, keywords) });
   }
   return normalized;
 }
@@ -83,17 +89,25 @@ export function filterAutocompleteOptions(
   {
     filterSelectedOptions = false,
     freeSolo = false,
-    addOptionText = autocompleteDefaults.addOptionText,
+    addOptionText = message("addOption"),
   }: Pick<AutocompleteProps, "filterSelectedOptions" | "freeSolo" | "addOptionText"> = {},
 ): AutocompleteMatches {
   const text = input.trim();
-  const query = text.toLowerCase();
+  const query = searchText(text);
   const excluded = filterSelectedOptions && selected.length > 0 ? new Set(selected) : undefined;
-  const items: AutocompleteItem[] = [];
+  const available = [...options.values()].filter((option) => !excluded?.has(option.value));
+  const items: AutocompleteItem[] = rankMatches(available, text, (option) => option.entry);
+  // "resume" typed in full means the option spelled that way, even next to "résumé".
   let exact: string | undefined;
-  for (const option of options.values()) {
-    if (option.searchLabel === query) exact ??= option.value;
-    if (!excluded?.has(option.value) && option.searchLabel.includes(query)) items.push(option);
+  if (query) {
+    const literal = text.toLowerCase();
+    for (const option of options.values()) {
+      if (option.entry.text !== query) continue;
+      exact ??= option.value;
+      if (option.label.toLowerCase() !== literal) continue;
+      exact = option.value;
+      break;
+    }
   }
 
   if (!freeSolo || !query) return { items, typedValue: undefined };

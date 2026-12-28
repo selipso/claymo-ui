@@ -66,7 +66,7 @@
     }
   },
   "Badge": {
-    "purpose": "Attach a count, dot, or short label to inline content, or show it on its own. Give an interactive child an accessible name that includes the meaning of the badge (e.g. 120 unread messages). Native attributes pass to the wrapper.",
+    "purpose": "A flat count, dot or short label attached to a corner of other content, such as unread messages on an inbox button. It reports and is never pressed. Give an interactive child an accessible name that includes the meaning of the badge (e.g. 120 unread messages). For a status that stands alone in text or a table, use Chip. Native attributes pass to the wrapper.",
     "props": {
       "badgeContent": {
         "type": ["string", "number"],
@@ -237,7 +237,9 @@
         "required": ["aria-label"],
         "props": {},
         "content": [],
-        "events": ["No component events or client script."],
+        "events": [
+          "No component events. To move a determinate one from a script: setProgress(element, value) from @claymo/core/behavior/display."
+        ],
         "examples": [
           {
             "title": "Determinate circular progress",
@@ -311,7 +313,9 @@
         "required": ["aria-label"],
         "props": {},
         "content": [],
-        "events": ["No component events or client script."],
+        "events": [
+          "No component events. To move a determinate one from a script: setProgress(element, value) from @claymo/core/behavior/display."
+        ],
         "examples": [
           {
             "title": "Linear progress with buffer",
@@ -628,21 +632,45 @@
       "localeText": {
         "type": "object",
         "properties": {
-          "noRowsLabel": { "type": "string" },
-          "noResultsOverlayLabel": { "type": "string" },
-          "loadingLabel": { "type": "string" },
-          "toolbarQuickFilterLabel": { "type": "string" },
-          "toolbarQuickFilterPlaceholder": { "type": "string" },
-          "checkboxSelectionSelectAllRows": { "type": "string" },
-          "checkboxSelectionSelectRow": { "type": "string", "description": "Includes {row}." },
-          "footerRowSelected": { "type": "string", "description": "Includes {count}." },
-          "paginationRowsPerPage": { "type": "string" },
+          "noRowsLabel": {
+            "type": "string"
+          },
+          "noResultsOverlayLabel": {
+            "type": "string"
+          },
+          "loadingLabel": {
+            "type": "string"
+          },
+          "toolbarQuickFilterLabel": {
+            "type": "string"
+          },
+          "toolbarQuickFilterPlaceholder": {
+            "type": "string"
+          },
+          "checkboxSelectionSelectAllRows": {
+            "type": "string"
+          },
+          "checkboxSelectionSelectRow": {
+            "type": "string",
+            "description": "Includes {row}."
+          },
+          "footerRowSelected": {
+            "type": "string",
+            "description": "Includes {count}."
+          },
+          "paginationRowsPerPage": {
+            "type": "string"
+          },
           "paginationDisplayedRows": {
             "type": "string",
             "description": "Includes {from}, {to}, and {count}."
           },
-          "paginationPrevious": { "type": "string" },
-          "paginationNext": { "type": "string" }
+          "paginationPrevious": {
+            "type": "string"
+          },
+          "paginationNext": {
+            "type": "string"
+          }
         },
         "additionalProperties": false,
         "description": "Optional overrides for the table's rendered UI strings."

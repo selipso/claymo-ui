@@ -11,12 +11,13 @@ for (const framework of ["astro", "svelte"]) {
     test("native inputs validate, submit and reset together", async ({ page }) => {
       const email = page.getByRole("textbox", { name: "Email" });
       const shelf = page.getByRole("combobox", { name: "Shelf" });
+      const shelfValue = page.locator("select[name=shelf]");
       const plan = page.getByRole("radiogroup", { name: "Plan" });
       const alerts = page.getByRole("switch", { name: "Alerts" });
       const slider = page.getByRole("slider", { name: "Volume" });
       const saved = page.locator("#saved");
       const save = page.getByRole("button", { name: "Save preferences" });
-      await expect(shelf).toHaveValue("paper");
+      await expect(shelfValue).toHaveValue("paper");
       await expect(plan.getByRole("radio", { name: "Pro" })).toBeChecked();
       await expect(alerts).toBeChecked();
       await expect(slider).toHaveValue("25");
@@ -25,7 +26,9 @@ for (const framework of ["astro", "svelte"]) {
       await save.click();
       await expect(saved).toBeEmpty();
       await email.fill("reader@example.test");
-      await shelf.selectOption("ebook");
+      await shelf.press("Home");
+      await shelf.press("Enter");
+      await expect(shelfValue).toHaveValue("ebook");
       await plan.getByRole("radio", { name: "Basic" }).check();
       await alerts.click();
       await slider.press("ArrowRight");
@@ -35,7 +38,7 @@ for (const framework of ["astro", "svelte"]) {
 
       await page.getByRole("button", { name: "Reset preferences" }).click();
       await expect(email).toHaveValue("");
-      await expect(shelf).toHaveValue("paper");
+      await expect(shelfValue).toHaveValue("paper");
       await expect(plan.getByRole("radio", { name: "Pro" })).toBeChecked();
       await expect(alerts).toBeChecked();
       await expect(slider).toHaveValue("25");

@@ -1,5 +1,13 @@
-import { buttonRecipe, CLAY_LIGHTING_SVG, flag, type ButtonOptions } from "@claymo/core";
-import type { Color, MotionPreset, Size } from "@claymo/core";
+import {
+  buttonRecipe,
+  CLAY_LIGHTING_SVG,
+  flag,
+  hasIconResolver,
+  iconMarkup,
+  message,
+  type ButtonOptions,
+} from "@claymo/core";
+import type { Color, IconData, IconProp, MotionPreset, Size } from "@claymo/core";
 import {
   actionIconAttrs,
   closeIconPath,
@@ -27,7 +35,7 @@ import {
   Show,
   type Component,
 } from "solid-js";
-import { callHandler, omit } from "./shared.js";
+import { callHandler, omit, resolveIcon } from "./shared.js";
 
 type ActionElement = HTMLAnchorElement | HTMLButtonElement;
 type ButtonDOMProps = JSX.ButtonHTMLAttributes<ActionElement>;
@@ -48,6 +56,8 @@ function hasContent(value: JSX.Element): boolean {
 export type ButtonProps = Omit<ActionDOMProps, keyof ButtonOptions> &
   ButtonOptions &
   MotionProps & {
+    /** Icon before the label: a word or icon name for the resolver (default: the label), or data. */
+    icon?: IconProp;
     startIcon?: JSX.Element;
     endIcon?: JSX.Element;
   };
@@ -67,6 +77,7 @@ export function Button(props: ButtonProps) {
     "inflated",
     "motion",
     "class",
+    "icon",
     "startIcon",
     "endIcon",
     "children",
@@ -75,6 +86,13 @@ export function Button(props: ButtonProps) {
   ]);
   const recipe = createMemo(() => buttonRecipe(props));
   const Tag = actionElement(() => recipe().tag);
+  const label = children(() => props.children);
+  const startIcon = createMemo(() => props.startIcon);
+  const iconHtml = createMemo(() => {
+    if (startIcon()) return undefined;
+    const text = props.icon === undefined && hasIconResolver() ? label() : undefined;
+    return iconMarkup(props.icon, typeof text === "string" ? text : undefined);
+  });
 
   const onClick: JSX.EventHandler<ActionElement, MouseEvent> = (event) => {
     if (recipe().inert) event.preventDefault();
@@ -91,12 +109,13 @@ export function Button(props: ButtonProps) {
       onClick={onClick}
     >
       <Show when={props.loading}>
-        <span class="clay-button__spinner" role="progressbar" aria-label="Loading" />
+        <span class="clay-button__spinner" role="progressbar" aria-label={message("loading")} />
       </Show>
-      <Show when={props.startIcon}>
-        {(icon) => <span class="clay-button__icon">{icon()}</span>}
+      <Show when={startIcon()}>{(icon) => <span class="clay-button__icon">{icon()}</span>}</Show>
+      <Show when={iconHtml()}>
+        {(html) => <span class="clay-button__icon" innerHTML={html()} />}
       </Show>
-      <span class="clay-button__label">{props.children}</span>
+      <span class="clay-button__label">{label()}</span>
       <Show when={props.endIcon}>{(icon) => <span class="clay-button__icon">{icon()}</span>}</Show>
     </Tag>
   );
@@ -114,6 +133,8 @@ export type IconButtonProps = Omit<
     disabled?: boolean;
     loading?: boolean | null;
     loadingIndicator?: JSX.Element;
+    /** Used without children: a word or icon name for the resolver (default: the aria-label). */
+    icon?: IconProp;
     edge?: IconButtonEdge;
     inflated?: boolean;
   };
@@ -127,6 +148,7 @@ export function IconButton(props: IconButtonProps) {
     "type",
     "loading",
     "loadingIndicator",
+    "icon",
     "edge",
     "inflated",
     "motion",
@@ -136,6 +158,10 @@ export function IconButton(props: IconButtonProps) {
     "aria-busy",
   ]);
   const inactive = () => !!(props.disabled || props.loading);
+  const content = children(() => props.children);
+  const iconHtml = createMemo(() =>
+    hasContent(content()) ? undefined : iconMarkup(props.icon, props["aria-label"]),
+  );
   const action = createMemo(() =>
     nativeAction({ href: props.href, type: props.type, disabled: inactive() }),
   );
@@ -163,12 +189,23 @@ export function IconButton(props: IconButtonProps) {
     >
       <Show
         when={props.loading}
-        fallback={<span class="clay-icon-button__icon">{props.children}</span>}
+        fallback={
+          <Show
+            when={iconHtml()}
+            fallback={<span class="clay-icon-button__icon">{content()}</span>}
+          >
+            {(html) => <span class="clay-icon-button__icon" innerHTML={html()} />}
+          </Show>
+        }
       >
         <Show
           when={props.loadingIndicator}
           fallback={
-            <span class="clay-icon-button__spinner" role="progressbar" aria-label="Loading" />
+            <span
+              class="clay-icon-button__spinner"
+              role="progressbar"
+              aria-label={message("loading")}
+            />
           }
         >
           {(indicator) => indicator()}
@@ -378,7 +415,8 @@ export type ChipProps = Omit<
     variant?: ChipVariant;
     color?: Color;
     size?: ChipSize;
-    icon?: JSX.Element;
+    /** JSX, or a word or icon name for the resolver (default: the label); `false` for none. */
+    icon?: JSX.Element | IconData;
     avatar?: JSX.Element;
     deleteIcon?: JSX.Element;
     onClick?: JSX.EventHandlerUnion<HTMLButtonElement, MouseEvent>;
@@ -405,6 +443,8 @@ export function Chip(props: ChipProps) {
     "aria-pressed",
   ]);
   const interactive = () => !!(props.clickable || props.onClick);
+  const icon = createMemo(() => props.icon);
+  const iconHtml = createMemo(() => (props.avatar ? undefined : resolveIcon(icon(), props.label)));
   const onDeleteKey = (event: KeyboardEvent) => {
     if (!props.disabled && props.onDelete && isChipDeleteKey(event.key)) {
       event.preventDefault();
@@ -417,8 +457,17 @@ export function Chip(props: ChipProps) {
       <Show when={props.avatar}>
         {(avatar) => <span class="clay-chip__lead clay-chip__avatar">{avatar()}</span>}
       </Show>
-      <Show when={props.icon}>
-        {(icon) => <span class="clay-chip__lead clay-chip__icon">{icon()}</span>}
+      <Show
+        when={iconHtml()}
+        fallback={
+          <Show when={icon()}>
+            {(content) => (
+              <span class="clay-chip__lead clay-chip__icon">{content() as JSX.Element}</span>
+            )}
+          </Show>
+        }
+      >
+        {(html) => <span class="clay-chip__lead clay-chip__icon" innerHTML={html()} />}
       </Show>
       <span class="clay-chip__label">{props.label}</span>
     </>
@@ -461,7 +510,7 @@ export function Chip(props: ChipProps) {
         <button
           type="button"
           class="clay-chip__remove"
-          aria-label={`Remove ${props.label}`}
+          aria-label={message("remove", { label: props.label })}
           disabled={props.disabled}
           onClick={(event) => {
             if (!props.disabled) props.onDelete?.(event);

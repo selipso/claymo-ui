@@ -1,0 +1,161 @@
+{
+  "Menu": {
+    "purpose": "A button that opens a short list of actions or links. The list floats above everything, flips to stay on screen, and works with arrow keys, typing and touch. Use it for what a user can do to one thing; use TextField select to choose a value.",
+    "props": {
+      "label": {
+        "type": "string",
+        "description": "Text of the button. With iconOnly it becomes the accessible name."
+      },
+      "items": {
+        "type": "array",
+        "description": "Rows in display order. Keep to about seven; put a destructive row last with divider: true.",
+        "items": {
+          "type": "object",
+          "required": ["label"],
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string",
+              "description": "Reported on selection; the label when omitted."
+            },
+            "href": {
+              "type": "string",
+              "description": "Makes the row a link."
+            },
+            "description": {
+              "type": "string",
+              "description": "Second line."
+            },
+            "shortcut": {
+              "type": "string",
+              "description": "Shown at the end of the row, hidden on touch. Display only: bind the key yourself."
+            },
+            "icon": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "required": ["body"],
+                  "properties": {
+                    "body": {
+                      "type": "string"
+                    },
+                    "width": {
+                      "type": "number"
+                    },
+                    "height": {
+                      "type": "number"
+                    }
+                  }
+                },
+                {
+                  "const": false
+                }
+              ],
+              "description": "Default: the icon that matches the label, shown only when every row has one. false for none."
+            },
+            "disabled": {
+              "type": "boolean"
+            },
+            "destructive": {
+              "type": "boolean",
+              "description": "Error color. Ask for confirmation before doing it."
+            },
+            "divider": {
+              "type": "boolean",
+              "description": "Divider above the row."
+            }
+          }
+        }
+      },
+      "iconOnly": {
+        "type": "boolean",
+        "default": false,
+        "description": "A round \"more\" button with no visible text, for table rows and card headers."
+      },
+      "align": {
+        "type": "string",
+        "enum": ["start", "end"],
+        "default": "start",
+        "description": "Edge of the button the menu lines up with. It flips and shifts to stay on screen."
+      },
+      "variant": {
+        "type": "string",
+        "enum": ["contained", "outlined", "text"],
+        "default": "outlined"
+      },
+      "color": {
+        "type": "string",
+        "enum": [
+          "default",
+          "inherit",
+          "primary",
+          "secondary",
+          "success",
+          "error",
+          "info",
+          "warning"
+        ],
+        "default": "primary",
+        "description": "Button color; an iconOnly button defaults to \"default\"."
+      },
+      "size": {
+        "type": "string",
+        "enum": ["small", "medium", "large"],
+        "default": "medium"
+      },
+      "disabled": {
+        "type": "boolean",
+        "default": false
+      }
+    },
+    "bridges": {
+      "astro": {
+        "imports": ["Menu", "Card", "CardHeader"],
+        "required": ["label", "items"],
+        "props": {},
+        "content": [],
+        "events": [
+          "clay-select: bubbles from the Menu element after a row is chosen; event.detail.value is the row's value. Link rows navigate as well."
+        ],
+        "examples": [
+          {
+            "title": "Actions for a document",
+            "source": "<Menu\n  id=\"document-actions\"\n  label=\"Actions\"\n  items={[\n    { label: \"Edit\", value: \"edit\", shortcut: \"E\" },\n    { label: \"Duplicate\", value: \"duplicate\" },\n    { label: \"Share\", value: \"share\" },\n    { label: \"Delete\", value: \"delete\", destructive: true, divider: true },\n  ]}\n/>\n<p>Last action: <output id=\"document-action\">none</output></p>\n\n<script>\n  import \"@claymo/core/behavior/menu\";\n  document.getElementById(\"document-actions\")?.addEventListener(\"clay-select\", (event) => {\n    document.getElementById(\"document-action\")!.textContent = event.detail.value;\n  });\n</script>"
+          },
+          {
+            "title": "More button in a card header",
+            "source": "<Card style=\"max-width: 360px\">\n  <CardHeader title=\"Q3 report\" subheader=\"Edited yesterday\">\n    <Menu\n      slot=\"action\"\n      iconOnly\n      label=\"Q3 report actions\"\n      align=\"end\"\n      items={[\n        { label: \"Open\", href: \"#open\" },\n        { label: \"Download\", value: \"download\", description: \"PDF, 2.4 MB\" },\n        { label: \"Archive\", value: \"archive\", disabled: true },\n      ]}\n    />\n  </CardHeader>\n</Card>"
+          }
+        ]
+      },
+      "svelte": {
+        "imports": ["Menu", "Card", "CardHeader"],
+        "required": ["label", "items"],
+        "props": {
+          "onSelect": {
+            "description": "Callback (event: Event, value: string, item: MenuItem) => void after a row is chosen and the menu has closed."
+          }
+        },
+        "content": [],
+        "events": [
+          "onSelect(event, value, item): runs after the menu has closed and focus is back on the button, so a dialog opened here returns focus correctly."
+        ],
+        "examples": [
+          {
+            "title": "Actions for a document",
+            "source": "<script lang=\"ts\">\n  let last = $state(\"none\");\n</script>\n\n<Menu\n  label=\"Actions\"\n  items={[\n    { label: \"Edit\", value: \"edit\", shortcut: \"E\" },\n    { label: \"Duplicate\", value: \"duplicate\" },\n    { label: \"Share\", value: \"share\" },\n    { label: \"Delete\", value: \"delete\", destructive: true, divider: true },\n  ]}\n  onSelect={(_event, value) => (last = value)}\n/>\n<p>Last action: <output>{last}</output></p>"
+          },
+          {
+            "title": "More button in a card header",
+            "source": "<Card style=\"max-width: 360px\">\n  <CardHeader title=\"Q3 report\" subheader=\"Edited yesterday\">\n    {#snippet action()}\n      <Menu\n        iconOnly\n        label=\"Q3 report actions\"\n        align=\"end\"\n        items={[\n          { label: \"Open\", href: \"#open\" },\n          { label: \"Download\", value: \"download\", description: \"PDF, 2.4 MB\" },\n          { label: \"Archive\", value: \"archive\", disabled: true },\n        ]}\n      />\n    {/snippet}\n  </CardHeader>\n</Card>"
+          }
+        ]
+      }
+    }
+  }
+}

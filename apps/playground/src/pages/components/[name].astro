@@ -1,52 +1,160 @@
 ---
-import { frameworks, getComponent, listComponents } from "@claymo/core/reference";
-import { Tabs } from "@claymo/astro";
-import Shell from "../../layouts/Shell.astro";
+import { frameworks, getComponent, type Framework } from "@claymo/core/reference";
+import { Tab, TabPanel, Tabs } from "@claymo/astro";
+import GuidanceSection from "../../components/GuidanceSection.astro";
+import PreviewFrame from "../../components/PreviewFrame.astro";
 import ReferencePanel from "../../components/ReferencePanel.astro";
-import { componentSlug, frameworkLabels } from "../../lib/nav";
+import Shell from "../../layouts/Shell.astro";
+import { catalog } from "../../lib/catalog";
+import { componentHref, componentSlug, frameworkLabels } from "../../lib/nav";
+import { controlsFor } from "../../workbench/controls";
+import { specs } from "../../workbench/specs";
+import Workbench from "../../workbench/Workbench.svelte";
 
 export function getStaticPaths() {
-  // All bridges export the same components (the packed fixture enforces parity).
-  return listComponents("astro").map((name) => ({
+  // All bridges export the same components (the packed fixture enforces parity). Previous and next
+  // follow the sidebar.
+  const names = catalog.flatMap(({ entries }) => entries.map(({ name }) => name));
+  return names.map((name, at) => ({
     params: { name: componentSlug(name) },
-    props: { name },
+    props: { name, previous: names[at - 1], next: names[at + 1] },
   }));
 }
 
-const { name } = Astro.props;
+const { name, previous, next } = Astro.props;
 const references = frameworks.map((framework) => getComponent(framework, name));
-const tabs = frameworks.map((framework) => ({
-  value: framework,
-  label: frameworkLabels[framework],
-}));
+const { purpose } = references[0];
+
+const perFramework = references.map((reference) => controlsFor(reference));
+const byFramework = <Value,>(value: (at: number) => Value) =>
+  Object.fromEntries(frameworks.map((framework, at) => [framework, value(at)])) as Record<
+    Framework,
+    Value
+  >;
+const hasWorkbench = perFramework[0].controls.length > 0;
 ---
 
-<Shell title={name}>
-  <main class="prose">
-    <h1>{name}</h1>
-    <p>{references[0].purpose}</p>
-    <Tabs aria-label="Framework" tabs={tabs} value="astro">
-      {references.map((reference) => (
-        <Fragment slot={reference.framework}>
-          <ReferencePanel reference={reference} />
-        </Fragment>
+<Shell title={name} description={`${name} for Astro, Svelte and Solid. ${purpose}`}>
+  <main class="page component">
+    <header>
+      <h1 class="page-title">{name}</h1>
+      <p class="page-lead">{purpose}</p>
+      <p class="component__links">
+        <a href={`/components/${componentSlug(name)}.md`}>This page as Markdown</a>
+        <a href="/docs/mcp/">Use it from a coding agent</a>
+      </p>
+    </header>
+
+    <Tabs aria-label="Framework" id="framework" value="astro" data-framework-tabs>
+      {frameworks.map((framework) => (
+        <Tab
+          tabsId="framework"
+          value={framework}
+          label={frameworkLabels[framework]}
+          selected={framework === "astro"}
+          icon={false}
+        />
       ))}
+      <Fragment slot="panels">
+        {hasWorkbench && (
+          <Workbench
+            client:load
+            {name}
+            text={specs[name]?.text}
+            controls={byFramework((at) => perFramework[at].controls)}
+            others={byFramework((at) => perFramework[at].others)}
+          >
+            <PreviewFrame
+              src="/preview/svelte/"
+              title={`${name} preview`}
+              eager
+              minHeight={160}
+              standalone={false}
+            />
+          </Workbench>
+        )}
+        <GuidanceSection {name} reference={references[0]} />
+        {references.map((reference) => (
+          <TabPanel
+            tabsId="framework"
+            value={reference.framework}
+            selected={reference.framework === "astro"}
+          >
+            <ReferencePanel {reference} />
+          </TabPanel>
+        ))}
+      </Fragment>
     </Tabs>
+
+    <nav class="component__pager" aria-label="More components">
+      {previous && (
+        <a href={componentHref(previous)} rel="prev">
+          <span>Previous</span>
+          {previous}
+        </a>
+      )}
+      {next && (
+        <a href={componentHref(next)} rel="next">
+          <span>Next</span>
+          {next}
+        </a>
+      )}
+    </nav>
   </main>
 </Shell>
 
 <script>
-  // Example frames report their content height (see Frame.astro); size the matching frame to fit.
-  window.addEventListener("message", (event) => {
-    const { claymoExample, height } = event.data ?? {};
-    if (
-      event.origin !== location.origin ||
-      typeof claymoExample !== "string" ||
-      typeof height !== "number"
-    )
-      return;
-    for (const frame of document.querySelectorAll<HTMLIFrameElement>("iframe[data-example]")) {
-      if (new URL(frame.src).pathname === claymoExample) frame.style.height = `${height}px`;
-    }
-  });
+  import { bindFrameworkTabs } from "../../lib/framework-choice";
+  bindFrameworkTabs();
 </script>
+
+<style>
+  .component__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 24px;
+    margin: -12px 0 24px;
+  }
+  .component__links a {
+    padding-block: 4px;
+  }
+  .component :global(:is(h2, h3)) {
+    letter-spacing: -0.015em;
+  }
+  .component :global(h2) {
+    margin: 44px 0 14px;
+    font-size: 1.625rem;
+    line-height: 1.2;
+  }
+  .component :global(.reference-panel h3) {
+    margin: 0 0 12px;
+    font-size: 1.125rem;
+  }
+  .component :global(:is(p, li)) {
+    max-width: 72ch;
+  }
+  .component__pager {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    margin-block-start: 64px;
+    padding-block-start: 20px;
+    border-block-start: var(--clay-border-width) solid
+      color-mix(in oklab, var(--clay-edge), transparent 65%);
+  }
+  .component__pager a {
+    display: grid;
+    padding-block: 8px;
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+  .component__pager a[rel="next"] {
+    margin-inline-start: auto;
+    text-align: end;
+  }
+  .component__pager span {
+    color: var(--clay-ink-muted);
+    font-size: 0.875rem;
+    font-weight: 400;
+  }
+</style>

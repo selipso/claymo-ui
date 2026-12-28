@@ -123,7 +123,7 @@
         subheader="Hover and press each row. The sidebar's Motion setting applies one preset to the whole site."
       />
       <CardContent>
-        <h3 id="g-motion" class="clay-sr-only">Motion presets</h3>
+        <h2 id="g-motion" class="clay-sr-only">Motion presets</h2>
         {#each motionPresets as preset (preset.value)}
           <div class="motion-row" data-motion={preset.value}>
             <div class="motion-label">
@@ -149,7 +149,7 @@
         subheader="variant × color × size, loading, icons, fullWidth, href, inflated, disableElevation"
       />
       <CardContent>
-        <h3 id="g-button" class="clay-sr-only">Button</h3>
+        <h2 id="g-button" class="clay-sr-only">Button</h2>
         {#each variants as v}
           <p class="label">variant="{v}"</p>
           <div class="wrap">
@@ -191,7 +191,7 @@
         subheader="aria-label required; group shares variant/color/size"
       />
       <CardContent>
-        <h3 id="g-iconbutton" class="clay-sr-only">IconButton and ButtonGroup</h3>
+        <h2 id="g-iconbutton" class="clay-sr-only">IconButton and ButtonGroup</h2>
         <div class="wrap">
           <IconButton aria-label="Favourite" size="small"><Heart size={18} /></IconButton>
           <IconButton aria-label="Favourite"><Heart /></IconButton>
@@ -219,7 +219,7 @@
         subheader="outlined/filled, helperText, error, required, select, multiline, adornments, and searchable choices"
       />
       <CardContent>
-        <h3 id="g-text" class="clay-sr-only">TextField and Autocomplete</h3>
+        <h2 id="g-text" class="clay-sr-only">TextField and Autocomplete</h2>
         <div class="grid">
           <TextField
             label="Outlined"
@@ -265,7 +265,7 @@
         subheader="checked, indeterminate, disabled, color, size, marks, valueLabelDisplay"
       />
       <CardContent>
-        <h3 id="g-select" class="clay-sr-only">Selection controls</h3>
+        <h2 id="g-select" class="clay-sr-only">Selection controls</h2>
         <div class="grid">
           <div class="col">
             <p class="label">Checkbox</p>
@@ -372,7 +372,7 @@
         subheader="variants, colors, onDelete, badgeContent, max, dot"
       />
       <CardContent>
-        <h3 id="g-data" class="clay-sr-only">Chip, Badge, Avatar</h3>
+        <h2 id="g-data" class="clay-sr-only">Chip, Badge, Avatar</h2>
         <div class="wrap">
           <Chip label="Default" />
           <Chip label="Outlined" variant="outlined" />
@@ -415,7 +415,7 @@
         subheader="severity × variant, onClose, determinate and indeterminate"
       />
       <CardContent>
-        <h3 id="g-feedback" class="clay-sr-only">Feedback</h3>
+        <h2 id="g-feedback" class="clay-sr-only">Feedback</h2>
         <div class="stack">
           {#each severities as s}
             <Alert severity={s}>{s} / standard</Alert>
@@ -467,7 +467,7 @@
         subheader="Tabs: arrows, Home, End; panels render via the panels snippet"
       />
       <CardContent>
-        <h3 id="g-nav" class="clay-sr-only">Navigation and surfaces</h3>
+        <h2 id="g-nav" class="clay-sr-only">Navigation and surfaces</h2>
         <Tabs value={tab} onChange={(_e, next) => (tab = next)} aria-label="Gallery tabs">
           <Tab value="one" label="One" />
           <Tab value="two" label="Two" />
@@ -525,7 +525,7 @@
         subheader="Quick filter, sortable columns, row selection, and pagination"
       />
       <CardContent>
-        <h3 id="g-table" class="clay-sr-only">DataTable</h3>
+        <h2 id="g-table" class="clay-sr-only">DataTable</h2>
         <DataTable
           {rows}
           {columns}
@@ -545,7 +545,7 @@
     <Card as="section" aria-labelledby="g-type">
       <CardHeader title="Typography and overlays" subheader="variants, Dialog" />
       <CardContent>
-        <h3 id="g-type" class="clay-sr-only">Typography and overlays</h3>
+        <h2 id="g-type" class="clay-sr-only">Typography and overlays</h2>
         {#each ["h1", "h2", "h3", "h4", "h5", "h6", "subtitle1", "subtitle2", "body1", "body2", "caption", "overline"] as v (v)}
           <Typography variant={v as "h1"}>{v}: The quick brown fox</Typography>
         {/each}

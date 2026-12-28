@@ -1,6 +1,5 @@
 import {
   addAutocompleteValue,
-  autocompleteDefaults,
   autocompleteInputValue,
   autocompleteValue,
   filterAutocompleteOptions,
@@ -11,9 +10,13 @@ import {
   type AutocompleteOption,
   type AutocompleteValue,
 } from "../autocomplete.ts";
+import { iconMarkups } from "../icons.ts";
+import { fillTemplate, message } from "../locale.ts";
 import { upgradeChips } from "./actions.ts";
 import { CHANGE_EVENT, type ClayChangeEvent } from "./events.ts";
 import { afterFormReset } from "./form.ts";
+import { optionElement } from "./listbox.ts";
+import { floatPopup } from "./popup.ts";
 import { disposableUpgrader } from "./upgrade.ts";
 
 export { CHANGE_EVENT as AUTOCOMPLETE_CHANGE_EVENT };
@@ -39,7 +42,7 @@ export const upgradeAutocompletes = disposableUpgrader<HTMLElement>(
     const filter = {
       filterSelectedOptions: data.filterSelectedOptions !== undefined,
       freeSolo: data.freeSolo !== undefined,
-      addOptionText: data.addOptionText ?? autocompleteDefaults.addOptionText,
+      addOptionText: data.addOptionText,
     };
     const { name } = data;
     const controller = new AbortController();
@@ -51,7 +54,9 @@ export const upgradeAutocompletes = disposableUpgrader<HTMLElement>(
 
     const syncValidity = () => {
       input.required = required && selected.length === 0;
-      input.setCustomValidity(input.required && input.value !== "" ? "Select a value." : "");
+      input.setCustomValidity(
+        input.required && input.value !== "" ? (data.selectText ?? message("selectValue")) : "",
+      );
     };
 
     const syncSelection = () => {
@@ -63,7 +68,12 @@ export const upgradeAutocompletes = disposableUpgrader<HTMLElement>(
             chip.dataset.autocompleteValue = value;
             chip.dataset.clayChipDelete = label;
             chip.querySelector(".clay-chip__label")!.textContent = label;
-            chip.querySelector(".clay-chip__remove")!.setAttribute("aria-label", `Remove ${label}`);
+            chip
+              .querySelector(".clay-chip__remove")!
+              .setAttribute(
+                "aria-label",
+                fillTemplate(data.removeText ?? message("remove"), { label }),
+              );
             return chip;
           }),
         );
@@ -93,21 +103,20 @@ export const upgradeAutocompletes = disposableUpgrader<HTMLElement>(
       input.removeAttribute("aria-activedescendant");
       active = -1;
       results = filterAutocompleteOptions(options, draft, selected, filter);
+      const icons = iconMarkups(results.items.map(({ label }) => label));
       list.replaceChildren(
         ...results.items.map(({ label, value }, index) => {
-          const option = root.ownerDocument.createElement("button");
-          option.type = "button";
-          option.tabIndex = -1;
-          option.id = `${list.id}-${index}`;
-          option.value = value;
-          option.className = "clay-autocomplete__option";
-          option.setAttribute("role", "option");
-          option.setAttribute("aria-selected", String(selected.includes(value)));
-          option.textContent = label;
+          const option = optionElement(root.ownerDocument, `${list.id}-${index}`, {
+            label,
+            selected: selected.includes(value),
+            icon: icons[index],
+            query: draft,
+          });
+          option.dataset.value = value;
           return option;
         }),
       );
-      list.scrollTop = 0;
+      popup.scrollTop = 0;
       status.hidden = results.items.length > 0;
     };
 
@@ -233,9 +242,10 @@ export const upgradeAutocompletes = disposableUpgrader<HTMLElement>(
     list.addEventListener(
       "click",
       (event) => {
-        if (popup.hidden || input.disabled || !(event.target instanceof HTMLButtonElement)) return;
+        const option = (event.target as Element).closest<HTMLElement>("[role=option]");
+        if (popup.hidden || input.disabled || !option) return;
         input.focus();
-        select(event.target.value);
+        select(option.dataset.value!);
       },
       listener,
     );
@@ -255,6 +265,7 @@ export const upgradeAutocompletes = disposableUpgrader<HTMLElement>(
 
     if (chips) upgradeChips(chips);
     syncValidity();
+    const unfloat = floatPopup(popup.parentElement!, popup);
     const detachReset = afterFormReset(input, () => {
       selected = initial;
       close();
@@ -262,6 +273,7 @@ export const upgradeAutocompletes = disposableUpgrader<HTMLElement>(
     });
     return () => {
       controller.abort();
+      unfloat();
       detachReset();
     };
   },

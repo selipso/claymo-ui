@@ -1,0 +1,62 @@
+[
+  {
+    "id": "raised-means-pressable",
+    "title": "Raised means press me",
+    "rule": "Only things that can be pressed lift, move and look like buttons. Status labels, counts and text stay flat (a Chip without a handler, Badge). Wells (pressed in) mean type here or selected. Never add clay shadows to something that does nothing."
+  },
+  {
+    "id": "one-primary-action",
+    "title": "One primary action per view",
+    "rule": "Each page, Card or Dialog has at most one contained primary Button. Other actions are outlined, text or in a Menu. Destructive actions use color=\"error\" and are confirmed in a Dialog."
+  },
+  {
+    "id": "label-and-icon",
+    "title": "Label first, icon as support",
+    "rule": "Show the word. Icons are decoration next to it and always mean the same thing. Use IconButton only when a word does not fit, always with an aria-label that names the action and its object."
+  },
+  {
+    "id": "spacing",
+    "title": "Keep one spacing rhythm",
+    "rule": "Space in steps of 4: 8 inside a group, 16 between fields, 24 between groups, 32 to 48 between sections. Use grid or flex gap on the parent, not margins on children. Align edges; cards in one grid share their padding."
+  },
+  {
+    "id": "hierarchy",
+    "title": "Build hierarchy with type, not boxes",
+    "rule": "One h1, then headings in order. Make importance visible with size, weight and space before adding a surface. Do not put cards in cards."
+  },
+  {
+    "id": "forms",
+    "title": "Design every form state",
+    "rule": "Every field has a visible label, a name and the right type. Offer suggestions or a select when answers are known. Validate on submit or when leaving a field, not while typing. On failure say how to fix it in helperText, keep what was typed and focus the first wrong field. Show loading on the submit Button."
+  },
+  {
+    "id": "empty-loading-error",
+    "title": "Design empty, loading and error states",
+    "rule": "Every list, table and page that loads data needs four states: loading (Skeleton, or loading on DataTable and Button), empty (one sentence and the action that fills it), error (Alert with a retry) and filled. Confirm success with a Snackbar."
+  },
+  {
+    "id": "mobile-first",
+    "title": "Start at 320px",
+    "rule": "Lay out one column first and add columns with min-width queries or auto-fit grids. Limit with max-width, never a fixed width over 320px. Touch targets are at least 44px high: do not use size=\"small\" for the main controls on phones. Move navigation into a temporary Drawer."
+  },
+  {
+    "id": "color-roles",
+    "title": "Color by role, never by hex",
+    "rule": "color takes a role: primary, secondary, success, error, warning, info, default or inherit. For your own CSS use the tokens in pairs that keep contrast: --clay-ink on --clay-page or --clay-surface, --clay-primary-on on --clay-primary, --clay-primary-ink for colored text. Set the palette and mode once on <html>. Never use color as the only sign of a state."
+  },
+  {
+    "id": "motion",
+    "title": "Keep motion small",
+    "rule": "Components already animate hover, press and entrance. Choose one preset with data-motion on <html> and add no loops or scroll effects. Wrap your own animation in @media (prefers-reduced-motion: no-preference)."
+  },
+  {
+    "id": "locale",
+    "title": "Write for every language and direction",
+    "rule": "Set lang and dir on <html>. Use logical CSS (margin-inline, inset-inline, text-align: start) so right-to-left works. Allow labels to grow by about 40%. Format numbers and dates with Intl, and do not build sentences from fragments."
+  },
+  {
+    "id": "dates",
+    "title": "Treat dates as strings, times with a zone",
+    "rule": "Store dates as YYYY-MM-DD and instants in ISO 8601 with an offset. Use DatePicker for a field, Calendar for an always visible month, EventCalendar to show events and SlotPicker to find a time for several people. Show the time zone when people may be in different ones."
+  }
+]

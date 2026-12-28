@@ -97,7 +97,7 @@
   const currentSelection = $derived(rowSelectionModel ?? localSelection);
 
   const rowsPerPageId = $props.id();
-  const locale = $derived({ ...dataTableLocaleText, ...localeText });
+  const locale = $derived(dataTableLocaleText(localeText));
   const view = $derived(
     dataTableView({
       rows,

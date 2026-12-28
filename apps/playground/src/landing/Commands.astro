@@ -1,0 +1,146 @@
+---
+import { Tabs } from "@claymo/astro";
+import { frameworks, getSetup } from "@claymo/core/reference";
+import CopyButton from "../components/CopyButton.astro";
+import { frameworkLabels } from "../lib/nav";
+
+const json = (value: unknown) => JSON.stringify(value, null, 2);
+const server = { command: "npx", args: ["-y", "@claymo/mcp"] };
+
+const installs = frameworks.map((framework) => {
+  const { install, files } = getSetup(framework);
+  // Solid's setup starts a whole Vite app; for an existing one only the packages matter.
+  const [packages] = install.split(" && ");
+  return {
+    value: framework,
+    label: frameworkLabels[framework],
+    note:
+      framework === "astro"
+        ? "Then add claymo() to integrations in astro.config.mjs."
+        : `Then import the stylesheet in ${framework === "svelte" ? "src/routes/+layout.svelte" : "your entry file"}.`,
+    text: packages,
+    files: files.length,
+  };
+});
+
+const clients = [
+  {
+    value: "claude",
+    label: "Claude Code",
+    note: "Run it in your project folder.",
+    text: "claude mcp add claymo -- npx -y @claymo/mcp",
+  },
+  {
+    value: "codex",
+    label: "Codex",
+    note: "Adds the server to your Codex configuration.",
+    text: "codex mcp add claymo -- npx -y @claymo/mcp",
+  },
+  {
+    value: "cursor",
+    label: "Cursor",
+    note: "Save as .cursor/mcp.json.",
+    text: json({ mcpServers: { claymo: server } }),
+  },
+  {
+    value: "vscode",
+    label: "VS Code",
+    note: "Save as .vscode/mcp.json.",
+    text: json({ servers: { claymo: { type: "stdio", ...server } } }),
+  },
+  {
+    value: "opencode",
+    label: "opencode",
+    note: "Add to opencode.json.",
+    text: json({
+      $schema: "https://opencode.ai/config.json",
+      mcp: { claymo: { type: "local", command: [server.command, ...server.args], enabled: true } },
+    }),
+  },
+];
+const tabsOf = (list: { value: string; label: string }[]) =>
+  list.map(({ value, label }) => ({ value, label, icon: false as const }));
+---
+
+<section class="commands" id="install" aria-labelledby="install-title">
+  <h2 id="install-title">Install it, then tell your agent about it</h2>
+  <div class="commands__one">
+    <h3>In your project</h3>
+    <Tabs aria-label="Install for" tabs={tabsOf(installs)} value="astro">
+      {installs.map(({ value, text, note }) => (
+        <div slot={value} class="command" data-copy-scope>
+          <pre class="code"><code>{text}</code></pre>
+          <div class="command__foot">
+            <p>{note}</p>
+            <CopyButton what="install command" />
+          </div>
+        </div>
+      ))}
+    </Tabs>
+    <p>
+      <a href="/docs/getting-started/">Setup for each framework, step by step</a>
+    </p>
+  </div>
+  <div class="commands__two">
+    <h3>In your coding agent</h3>
+    <Tabs aria-label="Agent client" tabs={tabsOf(clients)} value="claude">
+      {clients.map(({ value, text, note }) => (
+        <div slot={value} class="command" data-copy-scope>
+          <pre class="code"><code>{text}</code></pre>
+          <div class="command__foot">
+            <p>{note}</p>
+            <CopyButton what="MCP setup" />
+          </div>
+        </div>
+      ))}
+    </Tabs>
+    <p>
+      The server is read-only and runs on your machine. <a href="/docs/mcp/">What it can answer</a>
+    </p>
+  </div>
+</section>
+
+<style>
+  .commands {
+    display: grid;
+    grid-template-columns: 5fr 7fr;
+    gap: 20px clamp(32px, 6vw, 88px);
+  }
+  h2 {
+    grid-column: 1 / -1;
+  }
+  h3 {
+    margin: 0 0 6px;
+    font-size: 1.25rem;
+  }
+  .commands > div {
+    min-width: 0;
+  }
+  .command pre {
+    margin: 4px 0 10px;
+    color: var(--code-ink);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .command__foot {
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .commands p {
+    margin: 0;
+  }
+  .command__foot p {
+    color: var(--clay-ink-muted);
+  }
+  .commands > div > p {
+    margin-block-start: 14px;
+  }
+  @media (max-width: 899px) {
+    .commands {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 32px;
+    }
+  }
+</style>

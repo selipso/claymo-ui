@@ -1,0 +1,165 @@
+---
+import { Button, Checkbox, TextField, Typography } from "@claymo/astro";
+---
+
+<main class="sign-in">
+  <form method="post" class="sign-in-panel" novalidate>
+    <header>
+      <Typography variant="overline" color="primary">
+        Studio access
+      </Typography>
+      <Typography variant="h4" as="h1">
+        <span data-heading>Welcome back</span>
+      </Typography>
+      <Typography variant="body2" color="text.secondary">
+        Use your work email and password.
+      </Typography>
+    </header>
+    <fieldset class="sign-in-stack">
+      <TextField
+        fullWidth
+        name="email"
+        label="Work email"
+        type="email"
+        autocomplete="username"
+        required
+      />
+      <TextField
+        fullWidth
+        name="password"
+        label="Password"
+        required
+        type="password"
+        autocomplete="current-password"
+      />
+      <label class="sign-in-line">
+        <Checkbox name="reveal" />
+        <Typography as="span" variant="body2">
+          Show password
+        </Typography>
+      </label>
+      <Button type="submit" fullWidth>
+        <span data-submit>Sign in</span>
+      </Button>
+      <Button variant="text" data-action="mode">
+        <span data-mode>Create an account</span>
+      </Button>
+    </fieldset>
+    <div role="status">
+      <Typography variant="body2" color="text.secondary">
+        <span data-result></span>
+      </Typography>
+    </div>
+  </form>
+</main>
+<script>
+  function init() {
+    for (const root of document.querySelectorAll<HTMLElement>(".sign-in")) {
+      if (root.dataset.ready) continue;
+      root.dataset.ready = "true";
+      const find = <T extends HTMLElement = HTMLElement>(selector: string) =>
+        root.querySelector<T>(selector)!;
+      let join = false;
+      let visible = false;
+      let busy = false;
+      let result = "";
+      function toggle() {
+        join = !join;
+        result = "";
+        render();
+      }
+      async function submit(event: SubmitEvent) {
+        event.preventDefault();
+        if (busy) return;
+        const form = event.currentTarget as HTMLFormElement;
+        const email = form.querySelector<HTMLInputElement>("[name=email]")!;
+        const password = form.querySelector<HTMLInputElement>("[name=password]")!;
+        const message = email.validity.valid ? "" : "Enter a valid email, like sam@example.com.";
+        const problem =
+          message ||
+          (!password.value
+            ? "Enter your password."
+            : join && password.value.length < 8
+              ? "Use at least 8 characters for your new password."
+              : "");
+        if (problem) {
+          result = problem;
+          (message ? email : password).focus();
+          render();
+          return;
+        }
+        result = "Checking form…";
+        busy = true;
+        render(); // Preview delay only. Connect your authentication provider here.
+        await new Promise((resolve) => setTimeout(resolve, 800));
+        password.value = "";
+        busy = false;
+        result = "Form valid. Demo only — no credentials sent.";
+        render();
+      }
+      const password = find<HTMLInputElement>("[name=password]");
+      function render() {
+        find("[data-heading]").textContent = join ? "Create account" : "Welcome back";
+        find("[data-submit]").textContent = join ? "Create account" : "Sign in";
+        find("[data-mode]").textContent = join ? "Sign in instead" : "Create an account";
+        find("[data-result]").textContent = result;
+        password.type = visible ? "text" : "password";
+        password.setAttribute("autocomplete", join ? "new-password" : "current-password");
+        find<HTMLFieldSetElement>("fieldset").disabled = busy;
+        find("[type=submit]").setAttribute("aria-busy", String(busy));
+      }
+      find("form").addEventListener("submit", submit);
+      find("[data-action=mode]").onclick = toggle;
+      find("[name=reveal]").onchange = () => {
+        visible = !visible;
+        render();
+      };
+    }
+  }
+  init();
+  document.addEventListener("astro:page-load", init);
+</script>
+<style>
+  .sign-in {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    max-inline-size: 440px;
+    margin-inline: auto;
+    color: var(--clay-ink);
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+  .sign-in-stack {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .sign-in-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    background: color-mix(in srgb, var(--clay-surface) 34%, var(--clay-page));
+    padding: clamp(16px, 4vw, 32px);
+    border-radius: 24px;
+    align-content: start;
+  }
+  .sign-in-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .sign-in-stack {
+    margin: 0;
+    padding: 0;
+    border: none;
+    min-inline-size: 0;
+  }
+  .sign-in-panel {
+    gap: 24px;
+  }
+  .sign-in-panel [role="status"]:empty {
+    display: none;
+  }
+</style>

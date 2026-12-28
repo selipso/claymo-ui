@@ -61,7 +61,8 @@ for (const bridge of ["astro", "svelte"]) {
       await expect(status).toHaveText("0–0 of 0");
 
       await page.getByRole("searchbox", { name: "Search" }).fill("");
-      await page.getByLabel("Rows per page:").selectOption("10");
+      await page.getByRole("combobox", { name: "Rows per page:" }).click();
+      await page.getByRole("option", { name: "10", exact: true }).click();
       await expect(status).toHaveText("1–10 of 12");
     });
 

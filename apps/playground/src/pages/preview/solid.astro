@@ -1,0 +1,14 @@
+---
+import Frame from "../../layouts/Frame.astro";
+---
+
+<Frame title="Component preview (Solid)">
+  <div data-solid-preview></div>
+</Frame>
+
+<script>
+  import { createComponent } from "solid-js";
+  import { mountSolid } from "../../lib/mount-solid";
+  import SolidPreview from "../../preview/SolidPreview";
+  mountSolid("[data-solid-preview]", () => createComponent(SolidPreview, {}));
+</script>

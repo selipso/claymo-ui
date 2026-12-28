@@ -1,9 +1,133 @@
 ---
-import { getEntry } from "astro:content";
-import DocPage from "../components/DocPage.astro";
+import { Button } from "@claymo/astro";
+import { frameworks, listComponents, palettes } from "@claymo/core/reference";
+import Commands from "../landing/Commands.astro";
+import KilnScene from "../landing/KilnScene.astro";
+import PalettePicker from "../landing/PalettePicker.astro";
+import PartsSheet from "../landing/PartsSheet.astro";
+import PromptDemo from "../landing/PromptDemo.astro";
+import Landing from "../layouts/Landing.astro";
+import { site } from "../lib/site";
 
-const entry = await getEntry("docs", "index");
-if (!entry) throw new Error("docs/index.md is missing");
+const count = listComponents("astro").length;
 ---
 
-<DocPage entry={entry} />
+<Landing title={site.name}>
+  <section class="hero" aria-labelledby="hero-title">
+    <h1 id="hero-title">Interface clay for Astro, Svelte and Solid</h1>
+    <div class="hero__say">
+      <p>
+        Claymo is a library of {count} soft, pressable components with Material UI style props, one
+        stylesheet, and a reference your coding agent can query.
+      </p>
+      <div class="hero__go">
+        <Button size="large" href="/docs/getting-started/" icon={false}>
+          Get started
+        </Button>
+        <Button size="large" href="/components/" variant="outlined" icon={false}>
+          See the components
+        </Button>
+      </div>
+    </div>
+    <div class="hero__picker">
+      <PalettePicker />
+    </div>
+  </section>
+  <KilnScene />
+  <Commands />
+  <PromptDemo />
+  <PartsSheet />
+  <section class="checks" aria-labelledby="checks-title">
+    <h2 id="checks-title">What is checked</h2>
+    <dl>
+      <div>
+        <dt>Contrast</dt>
+        <dd>
+          A test holds text at 4.5:1 and borders and focus rings at 3:1, on the page and on clay, in
+          all {palettes.length} palettes, light and dark. <a href="/theme/">See every ratio</a>
+        </dd>
+      </div>
+      <div>
+        <dt>Reference</dt>
+        <dd>
+          What the docs and the MCP server say is compared with the TypeScript types of all{" "}
+          {frameworks.length} bridges, and every example is compiled.
+        </dd>
+      </div>
+      <div>
+        <dt>Keyboard and touch</dt>
+        <dd>
+          Native controls first. Default controls are at least 48 pixels tall, and a 3 pixel ring
+          shows where the keyboard is. <a href="/docs/accessibility/">Behavior and known limits</a>
+        </dd>
+      </div>
+      <div>
+        <dt>Motion</dt>
+        <dd>
+          Presses take 90 milliseconds. If a visitor asks for less motion, everything still changes
+          state and nothing moves. <a href="/docs/motion/">Motion presets</a>
+        </dd>
+      </div>
+    </dl>
+  </section>
+</Landing>
+
+<style>
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: end;
+    gap: 28px clamp(32px, 6vw, 88px);
+    padding-block: clamp(28px, 6vw, 72px) clamp(28px, 3.5vw, 44px);
+  }
+  h1 {
+    grid-row: span 2;
+    margin: 0;
+    font-size: clamp(3rem, 1.6rem + 5.6vw, 6.25rem);
+    font-weight: 600;
+    letter-spacing: -0.05em;
+    line-height: 0.94;
+    text-wrap: balance;
+  }
+  .hero__say p {
+    margin: 0 0 22px;
+    font-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+    line-height: 1.4;
+  }
+  .hero__go {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  :global(main > section:not(.tray) > h2) {
+    max-width: 18em;
+    margin: 0 0 24px;
+    font-size: clamp(1.875rem, 1.3rem + 2.2vw, 3.125rem);
+    letter-spacing: -0.035em;
+    line-height: 1.04;
+    text-wrap: balance;
+  }
+  dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+    gap: 28px clamp(32px, 6vw, 88px);
+    margin: 0;
+  }
+  dt {
+    margin-block-end: 4px;
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+  dd {
+    max-width: 60ch;
+    margin: 0;
+  }
+  @media (max-width: 1099px) {
+    .hero {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    h1 {
+      grid-row: auto;
+    }
+  }
+</style>

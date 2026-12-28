@@ -11,6 +11,7 @@
     "packages/svelte",
     "packages/astro",
     "packages/solid",
+    "packages/iconify",
     "packages/mcp",
     "apps/playground"
   ],
@@ -25,11 +26,14 @@
     "test": "npm run test --workspaces --if-present",
     "test:e2e": "npm run test:e2e -w @claymo/playground",
     "test:packed": "node scripts/test-packed.mjs",
+    "deploy:site": "node apps/playground/scripts/deploy.mjs",
+    "preview:site": "npm run build -w @claymo/playground && npm exec -w @claymo/playground -- wrangler pages dev",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
   "devDependencies": {
     "@astrojs/astro2tsx": "^0.1.4",
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.1",
     "prettier": "^3.10.1",
     "prettier-plugin-astro": "^1.1.2",

@@ -136,5 +136,11 @@
     "brand": "Override --clay-primary, --clay-primary-on (text on fill), and --clay-primary-ink (text on a surface) together. Check contrast in both modes. Do not set internal --c variables.",
     "geometry": ["--clay-d", "--clay-radius"],
     "geometryTarget": "Set on the surface element itself. Prefer a supported elevation, size or square prop before overriding CSS."
+  },
+  "icons": {
+    "package": "@claymo/iconify",
+    "components": ["Button", "Chip", "IconButton", "ListItemText", "Tab", "TextField"],
+    "default": "With @claymo/iconify set up (get_setup does it), Button, Chip, IconButton, ListItemText and Tab show the icon that matches their label. Svelte Buttons also need the preprocessor from @claymo/iconify/svelte, because a Svelte component cannot read its own content. TextField shows an icon for type email, password, search, tel or url, not for its label. Pass icon with another word or an Iconify name to choose one, or false for none.",
+    "wordless": "Icons are decorative: the visible word stays the accessible name. Use IconButton only when space rules out a word, and always give it an aria-label."
   }
 }

@@ -1,6 +1,6 @@
 ---
 import type { HTMLAttributes } from "astro/types";
-import type { Color, MotionPreset } from "@claymo/core";
+import { iconMarkup, message, type Color, type IconProp, type MotionPreset } from "@claymo/core";
 import {
   actionIconAttrs,
   closeIconPath,
@@ -14,6 +14,8 @@ type Props = Omit<HTMLAttributes<"span">, "color"> & {
   variant?: ChipVariant;
   color?: Color;
   size?: ChipSize;
+  /** Without an `icon` slot: a word or icon name for the resolver (default: the label), or `false`. */
+  icon?: IconProp;
   clickable?: boolean;
   disabled?: boolean;
   /** Show a remove button; cancel its clay-delete event to keep the chip visible. */
@@ -27,6 +29,7 @@ const {
   variant = "filled",
   color = "default",
   size = "medium",
+  icon,
   clickable = false,
   disabled = false,
   deletable = false,
@@ -36,6 +39,8 @@ const {
   class: className,
   ...rest
 } = Astro.props;
+const hasIconSlot = Astro.slots.has("icon");
+const iconHtml = hasIconSlot || Astro.slots.has("avatar") ? undefined : iconMarkup(icon, label);
 const interactive = clickable || !!onclick;
 const Body = interactive ? "button" : "span";
 const bodyAttrs = interactive
@@ -66,7 +71,8 @@ const bodyAttrs = interactive
         <slot name="avatar" />
       </span>
     )}
-    {Astro.slots.has("icon") && (
+    {iconHtml && <span class="clay-chip__lead clay-chip__icon" set:html={iconHtml} />}
+    {hasIconSlot && (
       <span class="clay-chip__lead clay-chip__icon">
         <slot name="icon" />
       </span>
@@ -74,7 +80,12 @@ const bodyAttrs = interactive
     <span class="clay-chip__label">{label}</span>
   </Body>
   {deletable && (
-    <button type="button" class="clay-chip__remove" aria-label={`Remove ${label}`} {disabled}>
+    <button
+      type="button"
+      class="clay-chip__remove"
+      aria-label={message("remove", { label }, Astro.currentLocale)}
+      {disabled}
+    >
       <slot name="delete-icon">
         <svg {...actionIconAttrs} width="14" height="14" stroke-width="2.5">
           <path d={closeIconPath} />

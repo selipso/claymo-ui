@@ -90,6 +90,15 @@
     background: var(--clay-primary);
     color: var(--clay-primary-on);
   }
+  /* The title keeps its room on a phone; the avatar is decoration in this demo. */
+  @media (max-width: 479px) {
+    .clay-app-bar {
+      gap: 10px;
+    }
+    .clay-app-bar > .clay-avatar {
+      display: none;
+    }
+  }
   /* Beside the site sidebar, the demo's own permanent drawer needs a wider viewport. */
   @media (min-width: 1200px) {
     .perm {

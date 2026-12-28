@@ -1,61 +1,65 @@
 ---
-import { getCollection } from "astro:content";
-import { listComponents } from "@claymo/core/reference";
-import { List, ListItem, ListItemButton, ListItemText } from "@claymo/astro";
+import { Button, List, ListItem, ListItemButton, ListItemText } from "@claymo/astro";
+import BrandMark from "./BrandMark.astro";
+import SearchButton from "./SearchButton.astro";
 import ThemeControls from "./ThemeControls.astro";
-import { componentHref, guideHref, guides, showcase, type NavLink } from "../lib/nav";
+import { catalog } from "../lib/catalog";
+import { getGuides } from "../lib/guides";
+import { componentHref, showcase, tools, type NavLink } from "../lib/nav";
 
-const docs = new Set((await getCollection("docs")).map((entry) => entry.id));
-for (const { slug } of guides) {
-  if (!docs.has(slug)) throw new Error(`Sidebar guide "${slug}" has no docs/${slug}.md`);
-}
-
-const sections: { id: string; title: string; dense?: boolean; links: NavLink[] }[] = [
-  {
-    id: "nav-guides",
-    title: "Guides",
-    links: guides.map(({ slug, label }) => ({ href: guideHref(slug), label })),
-  },
+const sections: { id: string; title: string; links: NavLink[] }[] = [
+  { id: "nav-guides", title: "Guides", links: await getGuides() },
+  { id: "nav-tools", title: "Build", links: tools },
   { id: "nav-showcase", title: "Showcase", links: showcase },
   {
     id: "nav-components",
     title: "Components",
-    dense: true,
-    links: [
-      { href: "/components/", label: "Overview" },
-      ...listComponents("astro").map((name) => ({ href: componentHref(name), label: name })),
-    ],
+    links: [{ href: "/components/", label: "All components" }],
   },
+  ...catalog.map(({ title, entries }) => ({
+    id: `nav-${title.toLowerCase().replaceAll(" ", "-")}`,
+    title,
+    links: entries.map(({ name }) => ({ href: componentHref(name), label: name })),
+  })),
 ];
 ---
 
 <aside class="site-nav" transition:persist="site-nav" data-site-nav>
   <div class="site-nav__bar">
     <a class="site-nav__brand" href="/">
-      Claymo UI
+      <BrandMark />
+      Claymo
     </a>
-    <button
-      type="button"
-      class="site-nav__toggle"
-      aria-expanded="false"
-      aria-controls="site-nav-panel"
-      data-site-nav-toggle
-    >
-      Menu
-    </button>
+    <div class="site-nav__bar-actions">
+      <SearchButton />
+      <Button
+        size="small"
+        variant="outlined"
+        color="default"
+        icon={false}
+        aria-expanded="false"
+        aria-controls="site-nav-panel"
+        data-site-nav-toggle
+      >
+        Menu
+      </Button>
+    </div>
   </div>
   <div class="site-nav__panel" id="site-nav-panel">
+    <div class="site-nav__search">
+      <SearchButton fullWidth />
+    </div>
     <ThemeControls />
     {sections.map((section) => (
       <nav aria-labelledby={section.id}>
         <h2 class="site-nav__heading" id={section.id}>
           {section.title}
         </h2>
-        <List dense={section.dense}>
+        <List dense>
           {section.links.map((link) => (
             <ListItem disablePadding>
-              <ListItemButton href={link.href} dense={section.dense}>
-                <ListItemText primary={link.label} />
+              <ListItemButton href={link.href} dense>
+                <ListItemText primary={link.label} icon={false} />
               </ListItemButton>
             </ListItem>
           ))}
@@ -73,15 +77,18 @@ const sections: { id: string; title: string; dense?: boolean; links: NavLink[] }
     for (const link of nav.querySelectorAll<HTMLAnchorElement>(".site-nav__panel a[href]")) {
       const path = withSlash(link.pathname);
       const current = path === here;
-      const showcase = path === "/demo/" || path === "/gallery/";
-      const withinShowcase = showcase && here.startsWith(path);
-      link.toggleAttribute("data-selected", current || withinShowcase);
-      if (!current && !withinShowcase) link.removeAttribute("aria-current");
-      else {
-        link.setAttribute("aria-current", current ? "page" : "location");
-        link.scrollIntoView({ block: "nearest" });
-      }
+      const within =
+        ["/demo/", "/gallery/", "/recipes/"].includes(path) && here.startsWith(path) && !current;
+      link.toggleAttribute("data-selected", current || within);
+      if (current || within) link.setAttribute("aria-current", current ? "page" : "location");
+      else link.removeAttribute("aria-current");
     }
+    // Only the sidebar scrolls: scrollIntoView would also move the page on narrow screens.
+    const link = nav.querySelector<HTMLElement>("[aria-current]");
+    if (!link || nav.scrollHeight <= nav.clientHeight) return;
+    const [box, frame] = [link.getBoundingClientRect(), nav.getBoundingClientRect()];
+    if (box.top < frame.top || box.bottom > frame.bottom)
+      nav.scrollTop += box.top - frame.top - frame.height / 3;
   }
 
   function withSlash(path: string) {
@@ -91,6 +98,10 @@ const sections: { id: string; title: string; dense?: boolean; links: NavLink[] }
   function setMenu(nav: HTMLElement, open: boolean) {
     nav.toggleAttribute("data-open", open);
     nav.querySelector("[data-site-nav-toggle]")?.setAttribute("aria-expanded", String(open));
+    // The open menu covers the page, so nothing behind it may take focus.
+    for (const covered of document.querySelectorAll(".site-content, .site-skip"))
+      covered.toggleAttribute("inert", open);
+    if (open) nav.scrollTop = 0;
   }
 
   function siteNav() {
@@ -100,13 +111,29 @@ const sections: { id: string; title: string; dense?: boolean; links: NavLink[] }
   document.addEventListener("astro:page-load", () => {
     const nav = siteNav();
     if (!nav) return;
-    markCurrent(nav);
     setMenu(nav, false);
+    markCurrent(nav);
   });
 
-  document.addEventListener("click", (event) => {
-    const toggle = (event.target as Element).closest("[data-site-nav-toggle]");
+  document.addEventListener("click", ({ target }) => {
     const nav = siteNav();
-    if (toggle && nav) setMenu(nav, !nav.hasAttribute("data-open"));
+    if (!nav || !(target instanceof Element)) return;
+    if (target.closest("[data-site-nav-toggle]")) setMenu(nav, !nav.hasAttribute("data-open"));
+    // A link to the page already open does not navigate, so close the menu here.
+    else if (target.closest(".site-nav__panel a[href]")) setMenu(nav, false);
+  });
+
+  // Wider, the sidebar sits beside the page and there is no menu to close.
+  matchMedia("(min-width: 900px)").addEventListener("change", ({ matches }) => {
+    const nav = siteNav();
+    if (matches && nav) setMenu(nav, false);
+  });
+
+  document.addEventListener("keydown", (event) => {
+    const nav = siteNav();
+    if (event.key !== "Escape" || event.defaultPrevented || !nav?.hasAttribute("data-open")) return;
+    if (document.querySelector("dialog[open]")) return;
+    setMenu(nav, false);
+    nav.querySelector<HTMLElement>("[data-site-nav-toggle]")?.focus();
   });
 </script>

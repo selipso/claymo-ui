@@ -1,6 +1,6 @@
 ---
 import type { HTMLAttributes } from "astro/types";
-import type { MotionPreset, Severity } from "@claymo/core";
+import { message, type MotionPreset, type Severity } from "@claymo/core";
 import {
   actionIconAttrs,
   alertIcons,
@@ -27,7 +27,7 @@ const {
   variant = "standard",
   icon,
   dismissible = false,
-  closeText = "Close",
+  closeText = message("close", {}, Astro.currentLocale),
   role = "alert",
   motion,
   class: className,
@@ -57,7 +57,7 @@ const showClose = dismissible && !hasAction;
     </span>
   )}
   <div class="clay-alert__message">
-    <span class="clay-sr-only">{defaultIcon.label}: </span>
+    <span class="clay-sr-only">{message(severity, {}, Astro.currentLocale)}: </span>
     <slot />
   </div>
   {hasAction && (

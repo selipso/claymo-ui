@@ -1,7 +1,7 @@
 ---
 import type { HTMLAttributes } from "astro/types";
 import type { MotionPreset } from "@claymo/core";
-import { dialogRecipe, type DialogMaxWidth } from "@claymo/core";
+import { dialogRecipe, message, type DialogMaxWidth } from "@claymo/core";
 import { actionIconAttrs, closeIconPath } from "@claymo/core/actions";
 import IconButton from "./IconButton.astro";
 
@@ -32,7 +32,7 @@ const {
   fullWidth,
   maxWidth,
   dismissible = false,
-  closeText = "Close",
+  closeText = message("close", {}, Astro.currentLocale),
   motion,
   class: className,
   ...rest

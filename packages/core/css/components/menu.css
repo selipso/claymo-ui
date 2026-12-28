@@ -1,0 +1,49 @@
+.clay-menu-root {
+  position: relative;
+  display: inline-flex;
+}
+.clay-menu {
+  min-width: 11rem;
+  outline: none;
+}
+.clay-menu__item {
+  text-decoration: none;
+}
+.clay-menu__item:is(:focus, :focus-visible) {
+  background: color-mix(in oklab, var(--clay-surface), var(--clay-ink) 12%);
+  outline: 2px solid var(--clay-focus);
+  outline-offset: -2px;
+}
+.clay-menu__item[data-destructive]:not([aria-disabled="true"]) {
+  color: var(--clay-error-ink);
+}
+.clay-option__icon:empty {
+  width: 1.25rem;
+}
+.clay-menu__shortcut {
+  margin-inline-start: 16px;
+  color: var(--clay-ink-muted);
+  font: 400 0.8125rem/1 var(--clay-font);
+}
+.clay-menu__divider {
+  margin: 6px 8px;
+  border-block-start: var(--clay-border-width) solid
+    color-mix(in oklab, var(--clay-edge), transparent 40%);
+}
+.clay-menu__chevron {
+  transition: rotate var(--clay-motion-duration) var(--clay-motion-easing);
+}
+[aria-expanded="true"] .clay-menu__chevron {
+  rotate: 180deg;
+}
+/* Shortcuts are for keyboards. */
+@media (hover: none) {
+  .clay-menu__shortcut {
+    display: none;
+  }
+}
+@media (forced-colors: active) {
+  .clay-menu__item:focus {
+    outline-color: Highlight;
+  }
+}

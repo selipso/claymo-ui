@@ -4,8 +4,9 @@ Astro, Svelte 5, and Solid 2 expose the same component names through `@claymo/as
 
 | Category                | Components                                                                                                                       |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Actions                 | `Button`, `IconButton`, `ButtonGroup`, `Chip`, `Badge`, `Avatar`, `Tooltip`                                                      |
+| Actions                 | `Button`, `IconButton`, `ButtonGroup`, `Menu`, `Chip`, `Badge`, `Avatar`, `Tooltip`                                              |
 | Inputs                  | `Autocomplete`, `TextField` (text, multiline, select), `Checkbox`, `Radio`, `RadioGroup`, `FormControlLabel`, `Switch`, `Slider` |
+| Dates                   | `Calendar`, `DatePicker`, `EventCalendar`, `SlotPicker`                                                                          |
 | Surfaces                | `Paper`, `Card`, `CardHeader`, `CardContent`, `CardActions`, `Accordion`, `Divider`, `Table`, `DataTable`, `ClayLighting`        |
 | Feedback                | `Alert`, `Snackbar`, `LinearProgress`, `CircularProgress`, `Skeleton`                                                            |
 | Navigation and overlays | `AppBar`, `Drawer`, `Tabs`, `Tab`, `TabPanel`, `Dialog`, `List`, `ListItem`, `ListItemButton`, `ListItemIcon`, `ListItemText`    |
@@ -22,7 +23,7 @@ See [Getting started](./getting-started.md) for stylesheet setup. Each component
 | State        | Props set the initial render                 | Pass reactive props and update them from callbacks, or use `default*` for uncontrolled state | Pass signal values and update them from callbacks, or use `default*` for uncontrolled state |
 | Events       | Native DOM events and `clay-*` custom events | Callback props                                                                               | Callback props; native DOM handlers use Solid's JSX event types                             |
 
-`TextField` and `RadioGroup` accept an `options` array. You can also supply native options or compose controls instead. Use `defaultValue` or `defaultChecked` for initial form values and native reset defaults where supported.
+`TextField` and `RadioGroup` accept an `options` array. You can also supply native options or compose controls instead. `TextField select` opens Claymo's own list; the native `<select>` stays in the form, so `name`, `required`, `value`, `change` events and reset work as usual. Set `native` to open the browser's menu instead. `suggestions` offers matching values under a text field while any text stays allowed; `Autocomplete` limits the value to its options unless `freeSolo` is set. Use `defaultValue` or `defaultChecked` for initial form values and native reset defaults where supported.
 
 ## Tabs
 
@@ -46,6 +47,17 @@ Compose `List` > `ListItem` > content. Inside a row, `ListItemIcon` (an icon or 
 - `subheader` on `List` adds a visible heading that also names the list for assistive technology.
 - `ListItemIcon` is decorative (`aria-hidden`) by default; give it an `aria-label` to announce it.
 - A selected `ListItemButton` presses into the surface, like a selected tab. Put lists on a `Card`, `Paper` or `Drawer` so hover and selection read as clay.
+
+## Raised or flat
+
+Raised clay means "press me". Buttons, clickable chips and menu triggers are raised. A `Chip` without an action and a `Badge` are flat and sit flush with the surface, because they only report. Fields and selected tabs are pressed in.
+
+| You want to show                     | Use                                            |
+| ------------------------------------ | ---------------------------------------------- |
+| An action                            | `Button`, or `Menu` for several                |
+| A status, tag or category            | `Chip` with no click handler                   |
+| A filter that can be switched on     | `Chip` with a click handler and `aria-pressed` |
+| A count on an icon, button or avatar | `Badge` around it                              |
 
 ## Data tables
 
@@ -85,6 +97,6 @@ Claymo follows [MUI's component API](https://mui.com/material-ui/all-components/
 | `Snackbar`  | 4000 ms auto-hide, bottom-center                    |
 | `Dialog`    | `xs`, `sm`, and `md` widths of 320, 444, and 600 px |
 | `Paper`     | Elevation 0–3                                       |
-| `TextField` | Native controls, fixed textarea rows                |
+| `TextField` | Fixed textarea rows; `select` is single-choice      |
 | `Slider`    | A single value                                      |
 | `Tabs`      | Primary color                                       |

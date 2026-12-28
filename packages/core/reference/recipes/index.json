@@ -1,0 +1,206 @@
+[
+  {
+    "name": "sign-in",
+    "title": "Sign in or create an account",
+    "purpose": "Validate credentials, reveal a password and show submission progress.",
+    "keywords": [
+      "login",
+      "signup",
+      "register",
+      "authentication",
+      "password",
+      "validation",
+      "loading"
+    ],
+    "components": ["Button", "Checkbox", "TextField", "Typography"],
+    "files": {
+      "astro": "astro/sign-in.astro",
+      "svelte": "svelte/sign-in.svelte",
+      "solid": "solid/sign-in.tsx"
+    }
+  },
+  {
+    "name": "settings",
+    "title": "Workspace settings",
+    "purpose": "Group notification and regional preferences with a change-aware save bar and success snackbar.",
+    "keywords": [
+      "preferences",
+      "settings",
+      "switches",
+      "select",
+      "notifications",
+      "save changes",
+      "snackbar"
+    ],
+    "components": ["Button", "Snackbar", "Switch", "TextField", "Typography"],
+    "files": {
+      "astro": "astro/settings.astro",
+      "svelte": "svelte/settings.svelte",
+      "solid": "solid/settings.tsx"
+    }
+  },
+  {
+    "name": "dashboard",
+    "title": "Studio dashboard",
+    "purpose": "Compare period metrics, track a revenue target and review recent project activity without a chart library.",
+    "keywords": [
+      "dashboard",
+      "analytics",
+      "revenue",
+      "kpi",
+      "metrics",
+      "progress",
+      "activity feed",
+      "report"
+    ],
+    "components": ["LinearProgress", "TextField", "Typography"],
+    "files": {
+      "astro": "astro/dashboard.astro",
+      "svelte": "svelte/dashboard.svelte",
+      "solid": "solid/dashboard.tsx"
+    }
+  },
+  {
+    "name": "team-directory",
+    "title": "Team directory",
+    "purpose": "Search members, inspect profiles from row menus and queue invitations in a dialog.",
+    "keywords": [
+      "team",
+      "directory",
+      "people",
+      "table",
+      "search",
+      "filter",
+      "invite",
+      "menu",
+      "dialog",
+      "empty state"
+    ],
+    "components": ["Button", "Chip", "DataTable", "Dialog", "Menu", "TextField", "Typography"],
+    "files": {
+      "astro": "astro/team-directory.astro",
+      "svelte": "svelte/team-directory.svelte",
+      "solid": "solid/team-directory.tsx"
+    }
+  },
+  {
+    "name": "checkout",
+    "title": "Checkout",
+    "purpose": "Edit cart quantities, complete a delivery address and review a recalculated order total.",
+    "keywords": [
+      "cart",
+      "shop",
+      "checkout",
+      "shipping",
+      "autofill",
+      "address suggestions",
+      "delivery date",
+      "order summary"
+    ],
+    "components": ["Button", "TextField", "Typography", "DatePicker"],
+    "files": {
+      "astro": "astro/checkout.astro",
+      "svelte": "svelte/checkout.svelte",
+      "solid": "solid/checkout.tsx"
+    }
+  },
+  {
+    "name": "expense-split",
+    "title": "Split expenses",
+    "purpose": "Record group expenses and settle equal shares with exact cent rounding.",
+    "keywords": [
+      "expense splitter",
+      "split bill",
+      "people",
+      "group trip",
+      "who owes whom",
+      "money",
+      "rounding"
+    ],
+    "components": ["Button", "TextField", "Typography"],
+    "files": {
+      "astro": "astro/expense-split.astro",
+      "svelte": "svelte/expense-split.svelte",
+      "solid": "solid/expense-split.tsx"
+    }
+  },
+  {
+    "name": "focus-timer",
+    "title": "Focus timer",
+    "purpose": "Run and pause work and break intervals with milestone announcements and a session log.",
+    "keywords": [
+      "focus timer",
+      "pomodoro",
+      "countdown",
+      "break",
+      "progress",
+      "sessions",
+      "productivity"
+    ],
+    "components": ["Button", "CircularProgress", "Typography"],
+    "files": {
+      "astro": "astro/focus-timer.astro",
+      "svelte": "svelte/focus-timer.svelte",
+      "solid": "solid/focus-timer.tsx"
+    }
+  },
+  {
+    "name": "habit-tracker",
+    "title": "Habit tracker",
+    "purpose": "Toggle daily habits, count consecutive days and keep the week on this device.",
+    "keywords": [
+      "habit tracker",
+      "weekly grid",
+      "streaks",
+      "checkboxes",
+      "local storage",
+      "persistence"
+    ],
+    "components": ["Checkbox", "Typography"],
+    "files": {
+      "astro": "astro/habit-tracker.astro",
+      "svelte": "svelte/habit-tracker.svelte",
+      "solid": "solid/habit-tracker.tsx"
+    }
+  },
+  {
+    "name": "book-a-meeting",
+    "title": "Book a meeting",
+    "purpose": "Find shared availability across three calendars and confirm meeting details.",
+    "keywords": [
+      "meeting scheduler",
+      "availability",
+      "slot picker",
+      "booking",
+      "time zones",
+      "duration",
+      "appointment"
+    ],
+    "components": ["Button", "SlotPicker", "TextField", "Typography"],
+    "files": {
+      "astro": "astro/book-a-meeting.astro",
+      "svelte": "svelte/book-a-meeting.svelte",
+      "solid": "solid/book-a-meeting.tsx"
+    }
+  },
+  {
+    "name": "event-planner",
+    "title": "Event planner",
+    "purpose": "Add and edit timed events in a calendar with date selection and overlap warnings.",
+    "keywords": [
+      "event calendar",
+      "event planner",
+      "agenda",
+      "edit dialog",
+      "date picker",
+      "conflicts",
+      "scheduling"
+    ],
+    "components": ["Button", "DatePicker", "Dialog", "EventCalendar", "TextField", "Typography"],
+    "files": {
+      "astro": "astro/event-planner.astro",
+      "svelte": "svelte/event-planner.svelte",
+      "solid": "solid/event-planner.tsx"
+    }
+  }
+]

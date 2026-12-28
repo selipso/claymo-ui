@@ -1,13 +1,23 @@
 ---
 import type { HTMLAttributes } from "astro/types";
 import type { MotionPreset } from "@claymo/core";
-import { tabIds, tabListRecipe, tabPanelRecipe, tabRecipe, type TabsVariant } from "@claymo/core";
+import {
+  iconMarkup,
+  tabIds,
+  tabListRecipe,
+  tabPanelRecipe,
+  tabRecipe,
+  type IconProp,
+  type TabsVariant,
+} from "@claymo/core";
 import { instanceId } from "./ids.ts";
 
 export interface TabItem {
   value: string;
   label: string;
   disabled?: boolean;
+  /** A word or icon name for the resolver (default: the label), icon data, or `false` for none. */
+  icon?: IconProp;
 }
 
 /**
@@ -65,8 +75,10 @@ const panels = await Promise.all(
           ids,
           disabled: tab.disabled,
         });
+        const iconHtml = iconMarkup(tab.icon, tab.label);
         return (
           <button {...recipe.attrs} class={recipe.className} disabled={tab.disabled}>
+            {iconHtml && <span class="clay-tab__icon" set:html={iconHtml} />}
             <span class="clay-tab__label">{tab.label}</span>
           </button>
         );

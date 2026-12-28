@@ -1,0 +1,171 @@
+---
+import {
+  Alert,
+  Avatar,
+  Badge,
+  Button,
+  ButtonGroup,
+  Checkbox,
+  Chip,
+  Dialog,
+  FormControlLabel,
+  LinearProgress,
+  Paper,
+  Skeleton,
+  Slider,
+  Tabs,
+  Tooltip,
+} from "@claymo/astro";
+import { catalog } from "../lib/catalog";
+import { componentHref } from "../lib/nav";
+
+const tabs = ["Day", "Week", "Month"].map((label) => ({
+  value: label.toLowerCase(),
+  label,
+  icon: false as const,
+}));
+const total = catalog.reduce((sum, { entries }) => sum + entries.length, 0);
+---
+
+<section class="sheet" aria-labelledby="sheet-title">
+  <h2 id="sheet-title">{total} components, the same names in every framework</h2>
+  <ul>
+    {catalog.map(({ title, entries }) => (
+      <li>
+        <h3>{title}</h3>
+        <div class="sheet__sample">
+          {title === "Actions" && (
+            <>
+              <Button icon={false}>Save</Button>
+              <ButtonGroup variant="outlined" aria-label="Copy or move">
+                <Button icon={false}>Copy</Button>
+                <Button icon={false}>Move</Button>
+              </ButtonGroup>
+            </>
+          )}
+          {title === "Inputs" && (
+            <>
+              <Slider aria-label="Volume" defaultValue={55} />
+              <FormControlLabel label="Send a copy">
+                <Checkbox slot="control" defaultChecked />
+              </FormControlLabel>
+            </>
+          )}
+          {title === "Data display" && (
+            <>
+              <Badge badgeContent={3}>
+                <Avatar>ML</Avatar>
+              </Badge>
+              <Chip label="Fired" color="success" icon={false} />
+              <Chip label="Drying" icon={false} />
+            </>
+          )}
+          {title === "Surfaces" && (
+            <>
+              <Paper elevation={1} class="sheet__slab" />
+              <Paper elevation={2} class="sheet__slab" />
+              <Paper elevation={3} class="sheet__slab" />
+            </>
+          )}
+          {title === "Overlays" && (
+            <>
+              <Button
+                variant="outlined"
+                icon={false}
+                commandfor="sheet-dialog"
+                command="show-modal"
+              >
+                Open a dialog
+              </Button>
+              <Tooltip id="sheet-tip" title="Shown on hover and on focus">
+                <Button variant="text" icon={false}>
+                  Focus me
+                </Button>
+              </Tooltip>
+              <Dialog id="sheet-dialog" title="A native dialog" dismissible maxWidth="xs">
+                <p>Escape closes it and focus goes back to the button.</p>
+              </Dialog>
+            </>
+          )}
+          {title === "Navigation" && <Tabs aria-label="Range" {tabs} value="week" />}
+          {title === "Feedback" && (
+            <>
+              <Alert severity="info" role="note">
+                The kiln is free on Friday.
+              </Alert>
+              <LinearProgress aria-label="Upload" variant="determinate" value={70} />
+              <Skeleton variant="text" animation={false} />
+            </>
+          )}
+        </div>
+        <p>
+          {entries.map(({ name }, at) => (
+            <>
+              {at > 0 && " "}
+              <a href={componentHref(name)}>{name}</a>
+            </>
+          ))}
+        </p>
+      </li>
+    ))}
+  </ul>
+</section>
+
+<style>
+  ul {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 6fr) minmax(0, 5fr);
+    align-items: center;
+    gap: 16px clamp(20px, 4vw, 56px);
+    padding-block: 26px;
+    border-block-start: var(--clay-border-width) solid
+      color-mix(in oklab, var(--clay-edge), transparent 60%);
+  }
+  h3 {
+    margin: 0;
+    font-size: 1.25rem;
+  }
+  .sheet__sample {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 22px;
+    min-width: 0;
+  }
+  .sheet__sample:empty {
+    display: none;
+  }
+  .sheet__sample :global(:is(.clay-slider, .clay-linear-progress)) {
+    max-width: 280px;
+  }
+  .sheet__sample :global(.clay-skeleton) {
+    max-width: 200px;
+  }
+  .sheet__sample :global(.sheet__slab) {
+    width: 72px;
+    height: 56px;
+  }
+  .sheet__sample :global(.clay-tab-panel) {
+    display: none;
+  }
+  li p {
+    margin: 0;
+    line-height: 1.9;
+  }
+  li p a {
+    display: inline-block;
+    margin-inline-end: 12px;
+  }
+  @media (max-width: 899px) {
+    li {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
+    }
+  }
+</style>

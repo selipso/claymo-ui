@@ -1,0 +1,27 @@
+---
+import { theme } from "@claymo/core/reference";
+import CopyButton from "../components/CopyButton.astro";
+import Shell from "../layouts/Shell.astro";
+import { paletteTokens } from "../studio/palettes";
+import ThemeStudio from "../studio/ThemeStudio.svelte";
+
+const options = Object.entries(theme.palettes).map(([value, { label }]) => ({ value, label }));
+---
+
+<Shell
+  title="Theme studio"
+  description="Edit Claymo's color tokens, watch the contrast of every pair, and export CSS or a prompt."
+>
+  <main class="page">
+    <h1 class="page-title">Theme studio</h1>
+    <p class="page-lead">
+      Start from a palette and change its tokens. Every pair is measured as you edit, against the
+      same limits the library tests its own palettes with. The address bar holds your theme.
+    </p>
+    <ThemeStudio client:load palettes={paletteTokens} {options} />
+    {/* Loads the copy script the island's buttons rely on. */}
+    <div hidden>
+      <CopyButton text="" what="" />
+    </div>
+  </main>
+</Shell>

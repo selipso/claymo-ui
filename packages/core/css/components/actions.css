@@ -101,6 +101,44 @@
   --clay-color: var(--clay-surface);
   color: inherit;
 }
+/* A chip nobody can press is a label: flush with what it sits on, no clay shading, and tighter
+ * than a button so the two never read alike. Raised clay always means "press me". */
+.clay-chip:not([data-clay-interactive]) {
+  --clay-chip-height: 28px;
+  --clay-color: color-mix(in oklab, var(--clay-surface), var(--clay-ink) 14%);
+  --clay-radius: 8px;
+  box-shadow: none;
+}
+.clay-chip:not([data-clay-interactive])[data-size="small"] {
+  --clay-chip-height: 24px;
+  --clay-radius: 7px;
+}
+.clay-chip:not([data-clay-interactive], [data-color="default"], [data-color="inherit"]) {
+  --clay-color: var(--c);
+}
+.clay-chip:not([data-clay-interactive])[data-variant="outlined"] {
+  --clay-color: transparent;
+  border-color: color-mix(in oklab, currentColor, transparent 45%);
+}
+/* Dimmed with color, not opacity, so the label stays readable. */
+.clay-chip:not([data-clay-interactive])[data-disabled] {
+  --clay-color: color-mix(in oklab, var(--clay-surface), var(--clay-page) 50%);
+  color: var(--clay-ink-muted);
+  opacity: 1;
+}
+.clay-chip:not([data-clay-interactive]) > .clay-chip__body {
+  padding-inline: 10px;
+}
+.clay-chip:not([data-clay-interactive])[data-size="small"] > .clay-chip__body {
+  padding-inline: 8px;
+}
+.clay-chip:not([data-clay-interactive]) .clay-chip__icon {
+  margin-inline-start: -2px;
+}
+.clay-chip:not([data-clay-interactive]) .clay-chip__avatar {
+  margin-inline-start: -6px;
+}
+
 .clay-chip__body {
   display: inline-flex;
   align-items: center;
@@ -122,8 +160,8 @@
 button.clay-chip__body {
   cursor: pointer;
 }
-.clay-chip[data-deletable] > .clay-chip__body {
-  padding-inline-end: 6px;
+.clay-chip[data-deletable] > .clay-chip__body.clay-chip__body {
+  padding-inline-end: 4px;
 }
 .clay-chip__label {
   overflow: hidden;
@@ -154,9 +192,10 @@ button.clay-chip__body {
   justify-content: center;
   flex: none;
   box-sizing: border-box;
-  width: 22px;
-  height: 22px;
-  margin-inline-end: 6px;
+  /* 24px is the WCAG 2.2 minimum target. */
+  width: 24px;
+  height: 24px;
+  margin-inline-end: 4px;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -167,9 +206,7 @@ button.clay-chip__body {
   transition: background-color var(--clay-motion-duration) var(--clay-motion-easing);
 }
 .clay-chip[data-size="small"] > .clay-chip__remove {
-  width: 20px;
-  height: 20px;
-  margin-inline-end: 4px;
+  margin-inline-end: 1px;
 }
 .clay-chip__remove:hover:not(:disabled) {
   background: color-mix(in oklab, currentColor, transparent 82%);
@@ -512,6 +549,9 @@ button.clay-chip__body {
   background: var(--clay-color);
   box-shadow: var(--clay-raised);
 }
+.clay-list-item-button:active:not(:disabled, [aria-disabled="true"]) {
+  box-shadow: var(--clay-pressed);
+}
 .clay-list-item-button[data-selected],
 .clay-list-item-button[data-selected]:is(:hover, :focus-visible):not(
     :disabled,
@@ -535,6 +575,10 @@ button.clay-chip__body {
 .clay-list-item-icon svg {
   width: 1em;
   height: 1em;
+}
+/* The icon paired with a row's text by default gives way to one the row already has. */
+:is(.clay-list-item-icon, .clay-avatar) ~ .clay-list-item-icon--auto {
+  display: none;
 }
 .clay-list-item-text {
   display: block;

@@ -293,6 +293,19 @@ const jsxScalars = new Map([
   ["solid/ListItemText.secondary", ts.TypeFlags.StringLike | ts.TypeFlags.Intersection],
 ]);
 
+// `icon` props that also accept JSX: the JSON contract covers words, icon data and false.
+const jsxIcons = new Set(["solid/Chip.icon", "solid/Tab.icon"]);
+function projectIcon(type) {
+  if (type.flags & (ts.TypeFlags.String | ts.TypeFlags.Intersection)) {
+    if (checker.isTypeAssignableTo(checker.getStringType(), type)) return;
+  }
+  if (type.flags & ts.TypeFlags.BooleanLiteral && checker.typeToString(type) === "false") return;
+  if (checker.getPropertyOfType(type, "body") && checker.getPropertyOfType(type, "width")) {
+    if (type.symbol?.name === "IconData") return;
+  }
+  return { kind: "never" };
+}
+
 function projectProp(doc, prop, propType, expected) {
   const key = prop.name;
   const location = `${doc.framework}/${doc.name}.${key}`;
@@ -307,6 +320,7 @@ function projectProp(doc, prop, propType, expected) {
     propType,
     (type, path) => {
       if (path !== key || type === propType) return;
+      if (jsxIcons.has(location)) return projectIcon(type);
       const isFalse =
         type.flags & ts.TypeFlags.BooleanLiteral && checker.typeToString(type) === "false";
       if (jsx && location === "solid/Alert.icon" && !isFalse) return { kind: "never" };
@@ -444,7 +458,7 @@ function checkComponent(doc, component, signature) {
       prop.flags & ts.SymbolFlags.Optional;
     if (native && !Object.hasOwn(props.properties, key)) continue;
     const propType = checker.getTypeOfSymbol(prop);
-    if (isContent(propType, framework)) {
+    if (isContent(propType, framework) && !jsxIcons.has(`${prefix}.${key}`)) {
       if (!mentions(content, key)) issues.push(`${prefix}.${key}: content prop is not documented`);
       if (
         !(prop.flags & ts.SymbolFlags.Optional) &&

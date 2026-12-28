@@ -76,10 +76,12 @@
   flex: none;
   vertical-align: middle;
 }
+/* Flat like a printed label: a badge reports, it is never pressed. The ring in the page color
+ * separates it from what it overlaps without lifting it. */
 .clay-badge__indicator {
+  corner-shape: round;
   --clay-color: var(--c);
   --clay-radius: 999px;
-  --clay-d: 2px;
   --clay-badge-offset: 50%;
   --clay-badge-inset: 0px;
   --clay-badge-x: 1;
@@ -94,6 +96,10 @@
   color: var(--c-on);
   font: 600 0.75rem/1 var(--clay-font);
   white-space: nowrap;
+  box-shadow: none;
+}
+.clay-badge__indicator[data-anchored] {
+  box-shadow: 0 0 0 2px var(--clay-page);
 }
 .clay-badge__indicator[data-color="inherit"] {
   --clay-color: var(--clay-surface);

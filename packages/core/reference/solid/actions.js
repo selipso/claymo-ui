@@ -233,6 +233,21 @@ export default function Example() {
     ],
     examples: [
       {
+        title: "Status labels",
+        source: `import { Chip } from "@claymo/solid";
+
+export default function Example() {
+  return (
+    <div style={{ display: "flex", "flex-wrap": "wrap", gap: "8px" }}>
+      <Chip label="Paid" color="success" />
+      <Chip label="Overdue" color="error" variant="outlined" />
+      <Chip label="Draft" />
+    </div>
+  );
+}
+`,
+      },
+      {
         title: "Clickable, removable topic filters",
         source: `import { Chip } from "@claymo/solid";
 import { createSignal, For } from "solid-js";

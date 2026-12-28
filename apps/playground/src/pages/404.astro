@@ -1,0 +1,59 @@
+---
+import { Button } from "@claymo/astro";
+import SearchButton from "../components/SearchButton.astro";
+import Shell from "../layouts/Shell.astro";
+---
+
+<Shell title="Page not found" noindex>
+  <main class="page missing">
+    <div class="missing__tray" aria-hidden="true">
+      <span>4</span>
+      <span class="missing__hole"></span>
+      <span>4</span>
+    </div>
+    <h1 class="page-title">This page is not here.</h1>
+    <p class="page-lead">
+      The address may be old or misspelled. Search for the component or guide, or start from the
+      list.
+    </p>
+    <div class="missing__actions">
+      <Button href="/components/" icon={false}>
+        All components
+      </Button>
+      <Button href="/docs/overview/" variant="outlined" icon={false}>
+        Overview
+      </Button>
+      <SearchButton />
+    </div>
+  </main>
+</Shell>
+
+<style>
+  .missing__tray {
+    display: flex;
+    align-items: center;
+    gap: clamp(8px, 2vw, 20px);
+    margin: 12px 0 36px;
+    color: var(--clay-primary-ink);
+    font-size: clamp(6rem, 4rem + 14vw, 13rem);
+    font-weight: 600;
+    letter-spacing: -0.04em;
+    line-height: 0.8;
+  }
+  /* The zero is a hole pressed into the page. */
+  .missing__hole {
+    width: 0.62em;
+    height: 0.72em;
+    border-radius: 50%;
+    background: var(--clay-surface);
+    box-shadow:
+      inset 0.05em 0.06em 0.1em color-mix(in oklab, var(--clay-surface), var(--clay-ink) 45%),
+      inset -0.03em -0.03em 0.06em color-mix(in oklab, var(--clay-surface), white 45%);
+  }
+  .missing__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+  }
+</style>

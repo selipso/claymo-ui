@@ -26,6 +26,7 @@ Run `npm start` and open the Lab at `/lab/` to compare the four stages and see t
 | `packages/svelte`           | `@claymo/svelte`                             | Svelte 5.57+ bridge, built with `svelte-package` and styled by core                                                                                                       |
 | `packages/astro`            | `@claymo/astro`, `@claymo/astro/integration` | Server-rendered `.astro` components with client controllers and an integration for styles and optional Svelte islands                                                     |
 | `packages/solid`            | `@claymo/solid`                              | Solid 2 JSX components with separate browser and server builds; consumes the same core recipes and styles                                                                 |
+| `packages/iconify`          | `@claymo/iconify`                            | Word-to-icon matching for every bridge, and any Iconify icon through unplugin-icons                                                                                       |
 | `packages/mcp`              | `@claymo/mcp`                                | Read-only stdio server (`claymo-mcp`) backed by `@claymo/core/reference`                                                                                                  |
 | `apps/playground`           | `@claymo/playground` (private)               | Documentation and demos using workspace packages                                                                                                                          |
 | `fixtures/packed-consumer`  | Not a workspace                              | Astro and Svelte app installed from tarballs in a temporary directory so hoisted dependencies can't mask packaging gaps                                                   |
@@ -39,6 +40,9 @@ Run `npm start` and open the Lab at `/lab/` to compare the four stages and see t
 - [Theming](./theming.md): use the CSS directly, choose a palette, or override tokens.
 - [Motion](./motion.md): choose a motion preset or tune hover, press and entrance tokens.
 - [Data patterns](./data-patterns.md): tables with sorting, search, pagination and selection; detail and edit dialogs; tag pickers.
+- [Icons](./icons.md): pair every label with an icon, or use any Iconify icon.
+- [Translation](./localization.md): languages, dates, right-to-left.
+- [Deploy the site](./deploy.md): publish the playground to Cloudflare Pages.
 - [MCP](./mcp.md): configure a coding agent or use the programmatic reference.
 - [Accessibility](./accessibility.md): review behavior, known limits, and test coverage.
 - [Runbook](./RUNBOOK.md): verify and publish a release.

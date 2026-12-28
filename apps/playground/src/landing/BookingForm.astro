@@ -1,0 +1,59 @@
+---
+import {
+  Button,
+  Card,
+  CardActions,
+  CardContent,
+  CardHeader,
+  FormControlLabel,
+  RadioGroup,
+  Switch,
+  TextField,
+} from "@claymo/astro";
+
+const levels = [
+  { value: "first", label: "First time" },
+  { value: "some", label: "Thrown before" },
+];
+---
+
+<Card as="section" aria-labelledby="book-title">
+  <CardHeader subheader="Saturday, 10:00 to 12:30">
+    <h3 slot="title" id="book-title">
+      Book a throwing class
+    </h3>
+  </CardHeader>
+  <form action="#prompt">
+    <CardContent>
+      <div class="fields">
+        <TextField label="Name" name="name" required fullWidth />
+        <TextField
+          label="Email"
+          type="email"
+          name="email"
+          helperText="For the confirmation"
+          required
+          fullWidth
+        />
+        <RadioGroup aria-label="Experience" name="level" defaultValue="first" options={levels} />
+        <FormControlLabel label="Remind me the day before">
+          <Switch slot="control" name="remind" defaultChecked />
+        </FormControlLabel>
+      </div>
+    </CardContent>
+    <CardActions>
+      <Button type="submit">Book the class</Button>
+    </CardActions>
+  </form>
+</Card>
+
+<style>
+  h3 {
+    margin: 0;
+    font: inherit;
+  }
+  .fields {
+    display: grid;
+    gap: 16px;
+  }
+</style>

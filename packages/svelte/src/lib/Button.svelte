@@ -1,7 +1,13 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import type { HTMLAnchorAttributes, HTMLButtonAttributes } from "svelte/elements";
-  import { buttonRecipe, type ButtonOptions } from "@claymo/core";
+  import {
+    buttonRecipe,
+    iconMarkup,
+    message,
+    type ButtonOptions,
+    type IconProp,
+  } from "@claymo/core";
   import type { MotionPreset } from "@claymo/core";
 
   interface Props
@@ -14,6 +20,8 @@
       ButtonOptions {
     /** Motion preset for this component and its contents; omitted, it inherits the surrounding preset (default subtle). */
     motion?: MotionPreset;
+    /** Icon before the label: a word or icon name for the resolver, or icon data. */
+    icon?: IconProp;
     startIcon?: Snippet;
     endIcon?: Snippet;
     children?: Snippet;
@@ -33,6 +41,7 @@
     inflated,
     motion,
     class: className,
+    icon,
     startIcon,
     endIcon,
     children,
@@ -56,6 +65,8 @@
     }),
   );
 
+  const iconHtml = $derived(startIcon ? undefined : iconMarkup(icon));
+
   function handleClick(event: MouseEvent) {
     if (recipe.inert) {
       event.preventDefault();
@@ -75,9 +86,10 @@
   onclick={handleClick}
 >
   {#if loading}
-    <span class="clay-button__spinner" role="progressbar" aria-label="Loading"></span>
+    <span class="clay-button__spinner" role="progressbar" aria-label={message("loading")}></span>
   {/if}
-  {#if startIcon}<span class="clay-button__icon">{@render startIcon()}</span>{/if}
+  {#if startIcon}<span class="clay-button__icon">{@render startIcon()}</span>
+  {:else if iconHtml}<span class="clay-button__icon">{@html iconHtml}</span>{/if}
   <span class="clay-button__label">{@render children?.()}</span>
   {#if endIcon}<span class="clay-button__icon">{@render endIcon()}</span>{/if}
 </svelte:element>

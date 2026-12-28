@@ -49,6 +49,10 @@
   color: var(--clay-ink);
 }
 
+.clay-tab:not([aria-selected="true"]):active:not(:disabled) {
+  box-shadow: var(--clay-pressed);
+}
+
 /* Selected: pressed well, coloured text and an underline. */
 .clay-tab[aria-selected="true"] {
   background: var(--clay-page);

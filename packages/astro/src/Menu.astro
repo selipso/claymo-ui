@@ -1,0 +1,66 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { actionIconAttrs } from "@claymo/core/actions";
+import { menuDefaults, menuIcons, type MenuOptions } from "@claymo/core/menu";
+import Button from "./Button.astro";
+import IconButton from "./IconButton.astro";
+
+/** A button that opens a list of actions. Selections fire `clay-select` with the item's value. */
+type Props = Omit<HTMLAttributes<"div">, keyof MenuOptions> & MenuOptions;
+
+const {
+  label,
+  items,
+  iconOnly = false,
+  align = menuDefaults.align,
+  variant = menuDefaults.variant,
+  color,
+  size = menuDefaults.size,
+  disabled = false,
+  class: className,
+  ...rest
+} = Astro.props;
+---
+
+<div
+  {...rest}
+  class:list={["clay-menu-root", className]}
+  data-clay-menu={JSON.stringify(items)}
+  data-align={align}
+>
+  {iconOnly ? (
+    <IconButton class="clay-menu__trigger" aria-label={label} {color} {size} {disabled}>
+      <svg {...actionIconAttrs} stroke-width="3" width="20" height="20">
+        <path d={menuIcons.more} />
+      </svg>
+    </IconButton>
+  ) : (
+    <Button
+      class="clay-menu__trigger"
+      icon={false}
+      {variant}
+      color={color ?? menuDefaults.color}
+      {size}
+      {disabled}
+    >
+      {label}
+      <svg
+        slot="end-icon"
+        class="clay-menu__chevron"
+        {...actionIconAttrs}
+        stroke-width="3"
+        width="16"
+        height="16"
+      >
+        <path d={menuIcons.chevron} />
+      </svg>
+    </Button>
+  )}
+</div>
+
+<script>
+  import "./client-setup.ts";
+  import { upgradeMenus } from "@claymo/core/behavior/menu";
+  import { onEveryPage } from "./lifecycle.ts";
+  onEveryPage(upgradeMenus);
+</script>

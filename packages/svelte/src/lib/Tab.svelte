@@ -1,7 +1,7 @@
 <script lang="ts">
   import { getContext, type Snippet } from "svelte";
   import type { HTMLButtonAttributes } from "svelte/elements";
-  import { tabRecipe, type TabValue } from "@claymo/core";
+  import { iconMarkup, tabRecipe, type IconProp, type TabValue } from "@claymo/core";
   import type { MotionPreset } from "@claymo/core";
   import { moveTabFocus } from "@claymo/core/behavior/tabs";
   import type { TabsContext } from "./Tabs.svelte";
@@ -9,7 +9,8 @@
   interface Props extends Omit<HTMLButtonAttributes, "value" | "role" | "children"> {
     label: string;
     value: TabValue;
-    icon?: Snippet;
+    /** A snippet, or a word or icon name for the resolver (default: the label); `false` for none. */
+    icon?: Snippet | IconProp;
     disabled?: boolean;
     /** Motion preset for this component and its contents; omitted, it inherits the surrounding preset (default subtle). */
     motion?: MotionPreset;
@@ -26,6 +27,9 @@
     onkeydown,
     ...rest
   }: Props = $props();
+
+  const iconSnippet = $derived(typeof icon === "function" ? icon : undefined);
+  const iconHtml = $derived(typeof icon === "function" ? undefined : iconMarkup(icon, label));
 
   const ctx = getContext<TabsContext>("clay-tabs");
   if (!ctx) throw new Error("<Tab> must be rendered inside <Tabs>.");
@@ -61,6 +65,7 @@
   onclick={handleClick}
   onkeydown={handleKeydown}
 >
-  {#if icon}<span class="clay-tab__icon">{@render icon()}</span>{/if}
+  {#if iconSnippet}<span class="clay-tab__icon">{@render iconSnippet()}</span>
+  {:else if iconHtml}<span class="clay-tab__icon">{@html iconHtml}</span>{/if}
   <span class="clay-tab__label">{label}</span>
 </button>

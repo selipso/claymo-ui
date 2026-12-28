@@ -1,0 +1,121 @@
+---
+import { Dialog, TextField } from "@claymo/astro";
+---
+
+<Dialog
+  id="site-search"
+  class="palette"
+  aria-label="Search Claymo"
+  maxWidth="md"
+  fullWidth
+  data-search
+>
+  <TextField
+    id="site-search-input"
+    label="Search components, guides, recipes and icons"
+    type="search"
+    fullWidth
+    role="combobox"
+    aria-expanded="true"
+    aria-controls="site-search-list"
+    aria-autocomplete="list"
+    aria-describedby="site-search-status"
+    autocomplete="off"
+    spellcheck="false"
+    enterkeyhint="go"
+  />
+  <div class="palette__list" id="site-search-list" role="listbox" aria-label="Results"></div>
+  <div class="palette__foot">
+    <p id="site-search-status" role="status"></p>
+    <p class="palette__keys" aria-hidden="true">
+      <kbd>↑</kbd>
+      <kbd>↓</kbd> move <kbd>Enter</kbd> open <kbd>Esc</kbd> close
+    </p>
+  </div>
+</Dialog>
+
+<script>
+  // The palette itself (index, ranking, rendering) loads on first use.
+  const open = async () => {
+    const { openPalette } = await import("../lib/palette");
+    openPalette(document.querySelector<HTMLDialogElement>("[data-search]")!);
+  };
+
+  document.addEventListener("click", ({ target }) => {
+    if (target instanceof Element && target.closest("[data-search-open]")) void open();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey)) return;
+    if (event.altKey || event.shiftKey) return;
+    event.preventDefault();
+    void open();
+  });
+
+  const showKeys = () => {
+    if (!/Mac|iPhone|iPad/.test(navigator.platform)) return;
+    for (const key of document.querySelectorAll("[data-search-key]")) key.textContent = "⌘ K";
+  };
+  showKeys();
+  document.addEventListener("astro:page-load", showKeys);
+</script>
+
+<style is:global>
+  .palette[open] {
+    margin-block-start: min(12vh, 96px);
+  }
+  .palette__list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    height: min(52vh, 440px);
+    margin-block: 14px 10px;
+    padding: 4px;
+    align-content: start;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .palette__list a {
+    text-decoration: none;
+  }
+  .palette__list .clay-option__text {
+    display: grid;
+    gap: 1px;
+  }
+  .palette__list .clay-option__description {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* Selection here is the highlighted row; the check would claim a stored choice. */
+  .palette__list .clay-option::after {
+    content: none;
+  }
+  .palette__kind {
+    flex: none;
+    color: var(--clay-ink-muted);
+    font-size: 0.8125rem;
+  }
+  .palette__foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 16px;
+    color: var(--clay-ink-muted);
+    font-size: 0.875rem;
+  }
+  .palette__foot p {
+    margin: 0;
+  }
+  .palette__keys kbd {
+    margin-inline: 6px 2px;
+    padding: 1px 6px;
+    border: var(--clay-border-width) solid var(--clay-edge);
+    border-radius: 6px;
+    font: 600 0.75rem/1.4 var(--clay-font);
+  }
+  @media (max-width: 599px), (hover: none) {
+    .palette__keys {
+      display: none;
+    }
+  }
+</style>

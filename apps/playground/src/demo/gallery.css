@@ -102,9 +102,9 @@
   }
   .motion-tag {
     padding: 0 8px;
+    border: var(--clay-border-width) solid var(--clay-edge);
     border-radius: 999px;
-    background: color-mix(in oklab, var(--clay-secondary), transparent 80%);
-    color: var(--clay-secondary-ink);
+    color: var(--clay-ink);
     font-weight: 600;
     font-size: 0.75rem;
   }

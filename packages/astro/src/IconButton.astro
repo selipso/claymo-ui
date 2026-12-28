@@ -1,6 +1,13 @@
 ---
 import type { HTMLAttributes } from "astro/types";
-import type { Color, MotionPreset, Size } from "@claymo/core";
+import {
+  iconMarkup,
+  message,
+  type Color,
+  type IconProp,
+  type MotionPreset,
+  type Size,
+} from "@claymo/core";
 import { nativeAction, type IconButtonEdge, type NativeActionOptions } from "@claymo/core/actions";
 
 /** Slots: default (icon) and `loading-indicator`. */
@@ -20,6 +27,8 @@ type Props = Omit<
     loading?: boolean | null;
     inflated?: boolean;
     edge?: IconButtonEdge;
+    /** Used without a default slot: a word or icon name for the resolver (default: the aria-label). */
+    icon?: IconProp;
     /** Motion preset for this component and its contents; omitted, it inherits the surrounding preset (default subtle). */
     motion?: MotionPreset;
   };
@@ -33,6 +42,7 @@ const {
   loading = false,
   inflated = false,
   edge = false,
+  icon,
   motion,
   class: className,
   onclick,
@@ -41,6 +51,8 @@ const {
 const inactive = disabled || loading;
 const action = nativeAction({ href, type, disabled: inactive });
 const Tag = action.tag;
+const hasContent = Astro.slots.has("default");
+const iconHtml = hasContent ? undefined : iconMarkup(icon, rest["aria-label"]);
 ---
 
 <Tag
@@ -59,11 +71,15 @@ const Tag = action.tag;
 >
   {loading ? (
     <slot name="loading-indicator">
-      <span class="clay-icon-button__spinner" role="progressbar" aria-label="Loading"></span>
+      <span
+        class="clay-icon-button__spinner"
+        role="progressbar"
+        aria-label={message("loading", {}, Astro.currentLocale)}
+      ></span>
     </slot>
   ) : (
     <span class="clay-icon-button__icon">
-      <slot />
+      {hasContent ? <slot /> : iconHtml && <Fragment set:html={iconHtml} />}
     </span>
   )}
 </Tag>

@@ -1,14 +1,15 @@
 <script lang="ts" generics="Multiple extends boolean = false">
   import { onMount, untrack } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
-  import { afterFormReset } from "@claymo/core/behavior/input";
+  import { iconMarkups, message } from "@claymo/core";
+  import { afterFormReset, floatPopup } from "@claymo/core/behavior/input";
   import {
     addAutocompleteValue,
-    autocompleteDefaults,
     autocompleteInputValue,
     autocompleteSelectedValues,
     autocompleteValue,
     filterAutocompleteOptions,
+    highlightMatch,
     nextAutocompleteIndex,
     normalizeAutocompleteOptions,
     removeAutocompleteValue,
@@ -46,8 +47,8 @@
     "aria-describedby": describedBy,
     class: className,
     filterSelectedOptions = false,
-    noOptionsText = autocompleteDefaults.noOptionsText,
-    addOptionText = autocompleteDefaults.addOptionText,
+    noOptionsText = message("noOptions"),
+    addOptionText = message("addOption"),
     onChange,
   }: Props = $props();
 
@@ -67,6 +68,8 @@
 
   let input = $state<HTMLInputElement>();
   let list = $state<HTMLElement>();
+  let control: HTMLElement;
+  let popup: HTMLElement;
   let draft = $state<string>();
   let open = $state(false);
   let active = $state(-1);
@@ -81,6 +84,9 @@
   );
   const activeId = $derived(expanded && matches.items[active] ? `${listId}-${active}` : undefined);
 
+  const icons = $derived(iconMarkups(matches.items.map(({ label }) => label)));
+
+  onMount(() => floatPopup(control, popup));
   onMount(() => {
     if (input) {
       return afterFormReset(input, () => {
@@ -95,7 +101,7 @@
 
   $effect(() => {
     input?.setCustomValidity(
-      required && selected.length === 0 && inputValue !== "" ? "Select a value." : "",
+      required && selected.length === 0 && inputValue !== "" ? message("selectValue") : "",
     );
   });
 
@@ -104,7 +110,7 @@
   });
 
   $effect(() => {
-    if (expanded && matches.items && list) list.scrollTop = 0;
+    if (expanded && matches.items) popup.scrollTop = 0;
   });
 
   $effect(() => {
@@ -184,9 +190,9 @@
 
 <div class={["clay-text-field clay-autocomplete", className]} {...recipe.root}>
   <label class="clay-text-field__label" id={labelId} for={id}>
-    {label}{#if required}<span aria-hidden="true"> *</span>{/if}
+    {label}{#if required}<span aria-hidden="true">{" *"}</span>{/if}
   </label>
-  <div class="clay-text-field__control">
+  <div class="clay-text-field__control" bind:this={control}>
     <div class="clay clay-text-field__input clay-autocomplete__field">
       {#if multiple}
         {#each selected as item (item)}
@@ -222,7 +228,7 @@
         onkeydown={handleKeydown}
       />
     </div>
-    <div class="clay clay-autocomplete__popup" hidden={!expanded}>
+    <div class="clay clay-popup clay-autocomplete__popup" bind:this={popup} hidden={!expanded}>
       <!-- svelte-ignore a11y_interactive_supports_focus -->
       <div
         class="clay-autocomplete__list"
@@ -239,7 +245,7 @@
               type="button"
               role="option"
               tabindex="-1"
-              class="clay-autocomplete__option"
+              class="clay-option"
               id={`${listId}-${index}`}
               aria-selected={selected.includes(item.value)}
               data-active={active === index ? "" : undefined}
@@ -247,8 +253,15 @@
               onclick={(event) => {
                 input?.focus();
                 select(event, item.value);
-              }}>{item.label}</button
+              }}
             >
+              {#if icons[index]}<span class="clay-option__icon">{@html icons[index]}</span>{/if}
+              <span class="clay-option__text"
+                >{#each highlightMatch(item.label, draft ?? "") as run}{#if run.match}<mark
+                      class="clay-option__match">{run.text}</mark
+                    >{:else}{run.text}{/if}{/each}</span
+              >
+            </button>
           {/each}
         {/if}
       </div>

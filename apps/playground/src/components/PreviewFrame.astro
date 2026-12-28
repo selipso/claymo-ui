@@ -1,0 +1,111 @@
+---
+import { Button, ButtonGroup } from "@claymo/astro";
+
+/**
+ * A live page in a frame, with device widths and a light, dark or right-to-left override. Devices
+ * wider than the column are scaled down, so nothing scrolls sideways.
+ */
+interface Props {
+  src: string;
+  title: string;
+  /** Load at once instead of when scrolled near. */
+  eager?: boolean;
+  /** Height until the frame reports its own. */
+  minHeight?: number;
+  /** Offer a link to the framed page on its own. */
+  standalone?: boolean;
+}
+const { src, title, eager = false, minHeight = 120, standalone = true } = Astro.props;
+const widths = [320, 390, 768];
+---
+
+<div class="preview" data-preview>
+  <div class="preview__bar">
+    <ButtonGroup size="small" variant="outlined" color="default" aria-label={`Width: ${title}`}>
+      {widths.map((width) => (
+        <Button icon={false} data-preview-width={width} aria-pressed="false">
+          {width}
+        </Button>
+      ))}
+      <Button icon={false} data-preview-width="" aria-pressed="true">
+        Full
+      </Button>
+    </ButtonGroup>
+    <ButtonGroup size="small" variant="outlined" color="default" aria-label={`Display: ${title}`}>
+      <Button icon={false} data-preview-mode="light" aria-pressed="false">
+        Light
+      </Button>
+      <Button icon={false} data-preview-mode="dark" aria-pressed="false">
+        Dark
+      </Button>
+      <Button icon={false} data-preview-rtl aria-pressed="false">
+        <abbr title="Right to left">RTL</abbr>
+      </Button>
+    </ButtonGroup>
+    {standalone && (
+      <a class="preview__open" href={src} target="_blank" rel="noopener">
+        Open<span class="clay-sr-only"> {title} in a new tab</span>
+      </a>
+    )}
+  </div>
+  <div class="preview__stage">
+    <iframe
+      {src}
+      {title}
+      loading={eager ? "eager" : "lazy"}
+      style={`height: ${minHeight}px`}
+      data-example
+    ></iframe>
+  </div>
+</div>
+
+<script>
+  import { bindPreviews } from "../lib/preview-frames";
+  bindPreviews();
+</script>
+
+<style is:global>
+  .preview {
+    min-width: 0;
+    border: var(--clay-border-width) solid color-mix(in oklab, var(--clay-edge), transparent 40%);
+    border-radius: 24px;
+    background: var(--clay-page);
+  }
+  .preview__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 12px;
+    padding: 12px 14px 14px;
+    border-block-end: var(--clay-border-width) solid
+      color-mix(in oklab, var(--clay-edge), transparent 65%);
+  }
+  .preview__bar .clay-button-group .clay-button.clay-button {
+    padding: 0 12px;
+  }
+  .preview__bar abbr {
+    text-decoration: none;
+  }
+  .preview__open {
+    margin-inline-start: auto;
+    padding: 6px 4px;
+    color: var(--clay-primary-ink);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .preview__stage {
+    position: relative;
+    overflow: hidden;
+    border-radius: 0 0 23px 23px;
+  }
+  .preview__stage[data-device] {
+    background: color-mix(in oklab, var(--clay-surface) 22%, var(--clay-page));
+  }
+  .preview__stage iframe {
+    display: block;
+    width: 100%;
+    margin: 0 auto;
+    border: 0;
+    background: var(--clay-page);
+  }
+</style>

@@ -3,6 +3,7 @@ import {
   snackbarHideDelay,
   type SnackbarCloseReason,
   type TooltipCloseReason,
+  type TooltipPlacement,
 } from "../overlays.ts";
 import { DIALOG_REQUEST_CLOSE_EVENT } from "./dialog.ts";
 import { disposableUpgrader } from "./upgrade.ts";
@@ -219,6 +220,8 @@ export function attachTooltip(root: HTMLElement, handlers: TooltipHandlers = {})
   let dismissed = false;
   let automaticOpen = hovered || focused;
   let visible = false;
+  /** The side asked for, while the bubble is shown on another one. */
+  let requested: string | undefined;
 
   function descriptionIds(element: Element): string[] {
     return (element.getAttribute(DESCRIBED_BY) ?? "").split(/\s+/).filter(Boolean);
@@ -239,12 +242,47 @@ export function attachTooltip(root: HTMLElement, handlers: TooltipHandlers = {})
 
   function render() {
     const nextVisible = hasContent && (forceOpen ?? automaticOpen);
-    if (nextVisible !== visible) {
+    const changed = nextVisible !== visible;
+    if (changed) {
       if (nextVisible) doc.addEventListener("keydown", keydown, true);
       else doc.removeEventListener("keydown", keydown, true);
       visible = nextVisible;
     }
     root.toggleAttribute("data-open", visible);
+    if (!changed) return;
+    if (visible) fit();
+    else if (requested) {
+      root.dataset.placement = requested;
+      requested = undefined;
+    }
+  }
+
+  /** Flips to a side with room and slides along it, so the bubble always stays on screen. */
+  function fit() {
+    const edge = 8;
+    const width = doc.documentElement.clientWidth;
+    const height = doc.documentElement.clientHeight;
+    const wanted = (root.dataset.placement ?? "bottom") as TooltipPlacement;
+    const fits = (side: TooltipPlacement) => {
+      root.dataset.placement = side;
+      bubble!.style.removeProperty("--clay-tooltip-shift");
+      const box = bubble!.getBoundingClientRect();
+      if (side === "left" || side === "right") return box.left >= edge && box.right <= width - edge;
+      return side === "top" ? box.top >= 0 : box.bottom <= height;
+    };
+    const order: Record<TooltipPlacement, TooltipPlacement[]> = {
+      top: ["top", "bottom"],
+      bottom: ["bottom", "top"],
+      left: ["left", "right", "bottom", "top"],
+      right: ["right", "left", "bottom", "top"],
+    };
+    const side = order[wanted].find(fits) ?? wanted;
+    if (side !== wanted) requested = wanted;
+    root.dataset.placement = side;
+    if (side === "left" || side === "right") return;
+    const box = bubble!.getBoundingClientRect();
+    const shift = Math.max(edge - box.left, Math.min(0, width - edge - box.right));
+    if (shift) bubble!.style.setProperty("--clay-tooltip-shift", `${shift}px`);
   }
 
   function sync() {
