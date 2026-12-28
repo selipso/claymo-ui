@@ -1,6 +1,6 @@
 # Deploy the site
 
-The playground is a static Astro build served by Cloudflare Pages at <https://claymo.neocyb.org>. Everything it needs is in `apps/playground`: `wrangler.jsonc` names the project (`claymo`) and the output folder, `public/_headers` sets security and cache headers, and `scripts/deploy.mjs` does the work.
+The playground is a static Astro build served by Cloudflare Pages at <https://claymo.neocyb.org>. Use the Cloudflare CLI (`cf`) to check the project and manage the custom domain and DNS. Use `npm run deploy:site` to publish the files. It runs Wrangler to upload `apps/playground/dist`, including `_headers` and `_redirects`. `cf pages deployments create` expects an asset manifest for Direct Upload, not a local directory.
 
 ## Deploy to production
 
@@ -9,14 +9,14 @@ The playground is a static Astro build served by Cloudflare Pages at <https://cl
 **Preconditions:**
 
 - `npm install` has run, and the working tree is clean.
-- Wrangler is signed in: `npx wrangler login`, or `CLOUDFLARE_API_TOKEN` in the environment.
-- To attach the domain automatically, set `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The token needs the `Cloudflare Pages: Edit` account permission.
+- Sign in with `cf auth login`. The upload script also needs `npx wrangler login` or `CLOUDFLARE_API_TOKEN`. Use the same account for both.
+- Publishing requires Pages edit access. First-time DNS setup also requires DNS edit access for `neocyb.org`.
 
 **Steps:**
 
 1. `npm run deploy:site -- --dry-run` checks the reference, builds the site and verifies the output. It sends nothing to Cloudflare and turns off Astro's build telemetry.
 2. `npm run deploy:site` repeats those checks, creates the Pages project if this is the first deployment, checks that its production branch is `main`, uploads the build, and requests the new URL.
-3. First deployment only: attach the domain. With both variables set, the script does it. Otherwise open Cloudflare dashboard > Workers & Pages > claymo > Custom domains > Set up a custom domain, and enter `claymo.neocyb.org`. Cloudflare offers to add the DNS record.
+3. Run `cf pages get claymo` and check that `production_branch` is `main` and `canonical_deployment.url` matches the upload. On first deployment, follow the domain setup below.
 
 **Verify:** the script ends with `<url> answers as expected.` Then:
 
@@ -25,6 +25,29 @@ The playground is a static Astro build served by Cloudflare Pages at <https://cl
 - Open a component page: the preview reacts to its controls, which shows that the frames load under the security headers.
 
 **Rollback:** Cloudflare dashboard > Workers & Pages > claymo > Deployments, choose the last good production deployment, then Rollback to this deployment. It takes effect at once and needs no build.
+
+## Set up the domain once
+
+Check what already exists. The upload script requests the domain automatically when both `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are set.
+
+```sh
+cf pages domains list --project-name claymo
+cf dns records list -z neocyb.org --name claymo.neocyb.org
+```
+
+If the domain is absent from Pages, attach it **before** creating the DNS record:
+
+```sh
+cf pages domains create claymo --name claymo.neocyb.org
+```
+
+Only if the hostname has no DNS record, add the proxied CNAME. If a different record exists, stop and check what it serves.
+
+```sh
+cf dns records create -z neocyb.org --body '{"type":"CNAME","name":"claymo.neocyb.org","content":"claymo.pages.dev","proxied":true,"ttl":1}'
+```
+
+Run `cf pages domains list --project-name claymo` again. Once the status is `active`, verify HTTPS as above.
 
 ## Deploy a preview
 
