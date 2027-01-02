@@ -18,6 +18,7 @@
     color = "inherit",
     gutterBottom = false,
     noWrap = false,
+    tabular = false,
     align = "inherit",
     class: className = "",
     children,
@@ -34,6 +35,7 @@
   data-variant={variant}
   data-gutter-bottom={gutterBottom ? "" : undefined}
   data-no-wrap={noWrap ? "" : undefined}
+  data-tabular={tabular ? "" : undefined}
   data-tcolor={color}
   data-align={align}
 >

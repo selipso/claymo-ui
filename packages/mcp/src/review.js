@@ -248,10 +248,8 @@ export function reviewUsage(framework, code) {
 
   /** @type {(Finding & { start: number })[]} */
   const findings = [];
-  const lineStarts = [0];
-  for (const { index } of code.matchAll(/\n/g)) lineStarts.push(index + 1);
-  /** @param {number} position */
-  const lineAt = (position) => lineStarts.findLastIndex((start) => start <= position) + 1;
+  const lineAt = makeLineAt(code);
+  const ignored = ignoredRulesByLine(code);
   /**
    * @param {number} start
    * @param {Finding["severity"]} severity
@@ -260,7 +258,9 @@ export function reviewUsage(framework, code) {
    * @param {string} fix
    */
   const report = (start, severity, rule, message, fix) => {
-    findings.push({ start, line: lineAt(start), severity, rule, message, fix });
+    const line = lineAt(start);
+    if (isIgnored(ignored, line, rule)) return;
+    findings.push({ start, line, severity, rule, message, fix });
   };
 
   /** @param {string} source an import's package, without the scope */
@@ -703,23 +703,27 @@ export function reviewUsage(framework, code) {
   }
 
   function checkStyles() {
-    for (const { text, start } of styles) checkDeclarations(readDeclarations(text), start);
+    for (const { text, start } of styles) {
+      checkCssDeclarations(readDeclarations(text), start, report);
+      checkCssSelectors(text, start, report, false);
+    }
     for (const element of elements) {
       for (const { name, kind, value, valueStart } of element.attributes) {
         const directive = /^style:([\w-]+)$/.exec(name)?.[1];
         if (directive) {
           const literal = literalValues({ name, kind, value, start: 0, valueStart }, framework)[0];
           if (typeof literal === "string")
-            checkDeclarations(
+            checkCssDeclarations(
               [{ property: directive, value: literal, index: 0, rule: topRule() }],
               valueStart,
+              report,
             );
         } else if (name === "style" && kind === "string") {
-          checkDeclarations(readDeclarations(value), valueStart);
+          checkCssDeclarations(readDeclarations(value), valueStart, report);
         } else if (name === "style" && kind === "expression") {
           const rule = topRule();
           const pairs = value.matchAll(/["']?([\w-]+)["']?\s*:\s*(["'`])((?:(?!\2)[\s\S])*)\2/g);
-          checkDeclarations(
+          checkCssDeclarations(
             [...pairs].map((pair) => ({
               property: kebab(pair[1]),
               value: pair[3],
@@ -727,60 +731,9 @@ export function reviewUsage(framework, code) {
               rule,
             })),
             valueStart,
+            report,
           );
         }
-      }
-    }
-  }
-
-  /** @param {ReturnType<typeof readDeclarations>} declarations @param {number} offset */
-  function checkDeclarations(declarations, offset) {
-    const limited = new Set(
-      declarations.flatMap(({ property, rule }) =>
-        /^max-(?:width|inline-size)$/.test(property) ? [rule] : [],
-      ),
-    );
-    for (const { property, value, index, rule } of declarations) {
-      const at = offset + index;
-      const hex = /#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})\b/i.exec(
-        value.replace(/(?:var|url)\([^)]*\)/g, ""),
-      );
-      if (hex && !property.startsWith("--")) {
-        report(
-          at,
-          "warning",
-          "hard-coded-color",
-          `${hex[0]} stays the same in dark mode and in every palette.`,
-          "Use a token: var(--clay-ink), var(--clay-surface), var(--clay-page), var(--clay-edge) or var(--clay-primary-ink).",
-        );
-      }
-      const wide =
-        !rule.wide &&
-        (fixedWidth(property, value, limited.has(rule)) ||
-          /(?<!min\()minmax\(\s*(\d+(?:\.\d+)?)(px|rem)\s*,/.exec(value));
-      if (wide && Number(wide[1]) * (wide[2] === "rem" ? 16 : 1) > 320) {
-        report(
-          at,
-          "warning",
-          "fixed-width",
-          `${wide[1]}${wide[2]} does not fit a 320px wide screen.`,
-          wide[0].startsWith("minmax")
-            ? `Use minmax(min(100%, ${wide[1]}${wide[2]}), 1fr).`
-            : `Use width: 100% with max-width: ${wide[1]}${wide[2]}.`,
-        );
-      }
-      if (
-        /^outline(?:-style|-width)?$/.test(property) &&
-        /^(?:none|0(?:px)?)(?:\s*!important)?$/.test(value) &&
-        !rule.passive
-      ) {
-        report(
-          at,
-          "error",
-          "focus-ring",
-          "Removing the outline hides keyboard focus.",
-          "Delete this line. Claymo draws a 3px focus ring on :focus-visible.",
-        );
       }
     }
   }
@@ -791,6 +744,167 @@ export function reviewUsage(framework, code) {
       .sort((a, b) => a.start - b.start)
       .map(({ start: _start, ...finding }) => finding),
   };
+}
+
+/**
+ * Static review of a standalone CSS stylesheet used alongside Claymo.
+ * @param {string} source
+ * @returns {{ components: string[], findings: Finding[] }}
+ */
+export function reviewCss(source) {
+  const lineAt = makeLineAt(source);
+  const ignored = ignoredRulesByLine(source);
+  /** @type {(Finding & { start: number })[]} */
+  const findings = [];
+  /** @param {number} start @param {Finding["severity"]} severity @param {string} rule @param {string} message @param {string} fix */
+  const report = (start, severity, rule, message, fix) => {
+    const line = lineAt(start);
+    if (isIgnored(ignored, line, rule)) return;
+    findings.push({ start, line, severity, rule, message, fix });
+  };
+  checkCssDeclarations(readDeclarations(source), 0, report);
+  checkCssSelectors(source, 0, report, true);
+  return {
+    components: [],
+    findings: findings
+      .sort((a, b) => a.start - b.start)
+      .map(({ start: _start, ...finding }) => finding),
+  };
+}
+
+/** @param {string} source */
+function makeLineAt(source) {
+  const lineStarts = [0];
+  for (const { index } of source.matchAll(/\n/g)) lineStarts.push(index + 1);
+  /** @param {number} position */
+  return (position) => lineStarts.findLastIndex((start) => start <= position) + 1;
+}
+
+/**
+ * Extracts `claymo-ignore: <rule[, rule2]>` suppression directives per 1-indexed line.
+ * @param {string} source
+ * @returns {Map<number, Set<string>>}
+ */
+function ignoredRulesByLine(source) {
+  /** @type {Map<number, Set<string>>} */
+  const map = new Map();
+  const lines = source.split("\n");
+  const pattern =
+    /(?:<!--|\/\*|\/\/)\s*claymo-ignore(?:\s*:\s*|\s+)([a-z0-9-]+(?:\s*,\s*[a-z0-9-]+)*)/gi;
+  for (let i = 0; i < lines.length; i++) {
+    for (const match of lines[i].matchAll(pattern)) {
+      const set = map.get(i + 1) ?? new Set();
+      for (const rule of match[1].split(",")) {
+        const trimmed = rule.trim().toLowerCase();
+        if (trimmed) set.add(trimmed);
+      }
+      map.set(i + 1, set);
+    }
+  }
+  return map;
+}
+
+/** @param {Map<number, Set<string>>} ignored @param {number} line @param {string} rule */
+function isIgnored(ignored, line, rule) {
+  return Boolean(ignored.get(line)?.has(rule) || ignored.get(line - 1)?.has(rule));
+}
+
+/** Replaces CSS comments and strings with spaces (keeping newlines) so character offsets stay exact.
+ * @param {string} text
+ */
+function maskCssTrivia(text) {
+  return text.replace(/\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g, (match) =>
+    match.replace(/[^\n]/g, " "),
+  );
+}
+
+/**
+ * @param {string} text
+ * @param {number} offset
+ * @param {(start: number, severity: Finding["severity"], rule: string, message: string, fix: string) => void} report
+ * @param {boolean} standalone
+ */
+function checkCssSelectors(text, offset, report, standalone) {
+  const masked = maskCssTrivia(text);
+  for (const match of masked.matchAll(/\.clay-[a-z0-9-]+__[a-z0-9-]+/g)) {
+    report(
+      offset + match.index,
+      "warning",
+      "internal-css-override",
+      `Targeting internal selector ${match[0]} couples styles to Claymo's internal markup.`,
+      "Style the public root class or override --clay-* custom properties instead of internal __* elements.",
+    );
+  }
+  if (standalone) {
+    for (const match of masked.matchAll(
+      /(?:^|[\s,}>+~])\.(sr-only|visually-hidden)(?=[\s,{:.])/g,
+    )) {
+      const dot = match.index + match[0].indexOf(".");
+      report(
+        offset + dot,
+        "warning",
+        "duplicate-sr-only",
+        `Custom .${match[1]} duplicates Claymo's public screen-reader utility.`,
+        "Use .clay-sr-only, .clay-sr-only--focusable, or the VisuallyHidden component instead.",
+      );
+    }
+  }
+}
+
+/**
+ * @param {ReturnType<typeof readDeclarations>} declarations
+ * @param {number} offset
+ * @param {(start: number, severity: Finding["severity"], rule: string, message: string, fix: string) => void} report
+ */
+function checkCssDeclarations(declarations, offset, report) {
+  const limited = new Set(
+    declarations.flatMap(({ property, rule }) =>
+      /^max-(?:width|inline-size)$/.test(property) ? [rule] : [],
+    ),
+  );
+  for (const { property, value, index, rule } of declarations) {
+    const at = offset + index;
+    const hex = /#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})\b/i.exec(
+      value.replace(/(?:var|url)\([^)]*\)/g, ""),
+    );
+    if (hex && !property.startsWith("--")) {
+      report(
+        at,
+        "warning",
+        "hard-coded-color",
+        `${hex[0]} stays the same in dark mode and in every palette.`,
+        "Use a token: var(--clay-ink), var(--clay-surface), var(--clay-page), var(--clay-edge) or var(--clay-primary-ink).",
+      );
+    }
+    const wide =
+      !rule.wide &&
+      (fixedWidth(property, value, limited.has(rule)) ||
+        /(?<!min\()minmax\(\s*(\d+(?:\.\d+)?)(px|rem)\s*,/.exec(value));
+    if (wide && Number(wide[1]) * (wide[2] === "rem" ? 16 : 1) > 320) {
+      report(
+        at,
+        "warning",
+        "fixed-width",
+        `${wide[1]}${wide[2]} does not fit a 320px wide screen.`,
+        wide[0].startsWith("minmax")
+          ? `Use minmax(min(100%, ${wide[1]}${wide[2]}), 1fr).`
+          : `Use width: 100% with max-width: ${wide[1]}${wide[2]}.`,
+      );
+    }
+    if (
+      /^outline(?:-style|-width)?$/.test(property) &&
+      /^(?:none|0(?:px)?)(?:\s*!important)?$/.test(value) &&
+      !rule.passive
+    ) {
+      report(
+        at,
+        "error",
+        "focus-ring",
+        "Removing the outline hides keyboard focus.",
+        "Delete this line. Claymo draws a 3px focus ring on :focus-visible.",
+      );
+    }
+  }
 }
 
 /** Every text of the reference that can document a `bind:`. @param {ComponentReference} reference */

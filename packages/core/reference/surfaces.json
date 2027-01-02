@@ -364,6 +364,11 @@
         "type": "boolean",
         "default": false,
         "description": "Keep text on one line and show an ellipsis when width is constrained."
+      },
+      "tabular": {
+        "type": "boolean",
+        "default": false,
+        "description": "Use tabular numerals (font-variant-numeric: tabular-nums) so prices, counts and metrics align in columns."
       }
     },
     "bridges": {
@@ -396,7 +401,7 @@
     }
   },
   "Accordion": {
-    "purpose": "A native details disclosure with a visible summary and a clay content well. Collapsed content stays mounted. The optional native name attribute groups panels so only one opens at a time.",
+    "purpose": "A native details disclosure with a visible summary and collapsible content. Collapsed content stays mounted. The optional native name attribute groups panels so only one opens at a time.",
     "props": {
       "defaultExpanded": {
         "type": "boolean",
@@ -407,6 +412,18 @@
         "type": "boolean",
         "default": false,
         "description": "Prevent activation of the summary without forcing the panel closed."
+      },
+      "variant": {
+        "type": "string",
+        "enum": ["contained", "outlined", "plain", "flush"],
+        "default": "contained",
+        "description": "Visual weight: raised clay summary and inset content well (contained), bordered (outlined), minimal hoverable disclosure (plain), or edge-to-edge divider (flush)."
+      },
+      "size": {
+        "type": "string",
+        "enum": ["small", "medium"],
+        "default": "medium",
+        "description": "Compact small spacing for dense views or default medium spacing."
       }
     },
     "bridges": {
@@ -456,6 +473,50 @@
           {
             "title": "Track accordion expansion",
             "source": "<script lang=\"ts\">\n  let expanded = $state(true);\n  let changes = $state(0);\n</script>\n<Accordion {expanded} onChange={(_event, next) => { expanded = next; changes++; }}>\n  {#snippet summary()}Billing details{/snippet}\n  <p>Your billing information is up to date.</p>\n</Accordion>\n<p>Billing details: {expanded ? 'open' : 'closed'}. Native changes: {changes}.</p>"
+          }
+        ]
+      }
+    }
+  },
+  "VisuallyHidden": {
+    "purpose": "Hide content visually while keeping it available to screen readers. Set focusable for skip links that appear when focused by keyboard. The .clay-sr-only and .clay-sr-only--focusable CSS utilities provide the same behavior without a wrapper.",
+    "props": {
+      "as": {
+        "type": "string",
+        "enum": ["span", "div", "p"],
+        "default": "span",
+        "description": "Native element to render."
+      },
+      "focusable": {
+        "type": "boolean",
+        "default": false,
+        "description": "Reveal the content when it or a descendant receives focus, such as a skip-to-content link."
+      }
+    },
+    "bridges": {
+      "astro": {
+        "imports": ["VisuallyHidden"],
+        "required": [],
+        "props": {},
+        "content": ["Default slot: screen-reader text or a focusable skip link."],
+        "events": [],
+        "examples": [
+          {
+            "title": "Live status announcement and skip link",
+            "source": "<VisuallyHidden as=\"div\" focusable><a href=\"#main-content\">Skip to main content</a></VisuallyHidden>\n<VisuallyHidden role=\"status\">12 results updated.</VisuallyHidden>"
+          }
+        ]
+      },
+      "svelte": {
+        "imports": ["VisuallyHidden"],
+        "required": [],
+        "props": {},
+        "content": ["children: screen-reader text or a focusable skip link."],
+        "events": [],
+        "examples": [
+          {
+            "title": "Live status announcement and skip link",
+            "source": "<VisuallyHidden as=\"div\" focusable><a href=\"#main-content\">Skip to main content</a></VisuallyHidden>\n<VisuallyHidden role=\"status\">12 results updated.</VisuallyHidden>"
           }
         ]
       }

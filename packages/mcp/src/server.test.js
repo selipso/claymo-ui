@@ -47,6 +47,7 @@ test("exposes read-only tools, and instructions that lead from finding to review
       "get_design_principles",
       "find_icon",
       "review_usage",
+      "review_files",
       "list_themes",
       "get_setup",
     ],
@@ -543,4 +544,33 @@ test("the reference describes icon pairing and measured progress as they work", 
   }
   const { pitfalls } = getComponent("astro", "LinearProgress").guidance;
   assert.ok(pitfalls.some((text) => text.includes("determinate") && text.includes("buffer")));
+});
+
+test("review_files audits markup and CSS files in batch and surfaces version drift", async () => {
+  const client = await connect({
+    framework: "astro",
+    installedVersions: { "@claymo/astro": "0.3.0" },
+  });
+  assert.match(
+    client.getInstructions() ?? "",
+    /Version notice:[\s\S]*@claymo\/astro is on 0\.3\.0/,
+  );
+  const report = json(
+    await client.callTool({
+      name: "review_files",
+      arguments: {
+        files: [
+          { path: "src/Clean.astro", code: '<Button variant="outlined">Save</Button>' },
+          { path: "src/Dirty.svelte", code: "<button>Click</button>" },
+          { path: "src/site.css", code: ".clay-button__label { color: #123456; }" },
+        ],
+      },
+    }),
+  );
+  assert.equal(report.summary.filesReviewed, 3);
+  assert.equal(report.summary.cleanFiles, 1);
+  assert.equal(report.summary.filesWithIssues, 2);
+  assert.equal(report.summary.warnings, 3);
+  assert.equal(report.files.length, 2);
+  assert.ok(report.versionWarnings.length === 1);
 });

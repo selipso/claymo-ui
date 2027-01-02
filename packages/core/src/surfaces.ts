@@ -77,6 +77,8 @@ export interface TypographyOptions {
     | "warning";
   gutterBottom?: boolean;
   noWrap?: boolean;
+  /** Align numbers in columns using tabular figures. */
+  tabular?: boolean;
   align?: "inherit" | "left" | "center" | "right" | "justify";
 }
 
@@ -88,21 +90,57 @@ export function typographyTag(
   return as ?? mapping?.[variant] ?? variantTags[variant];
 }
 
+export type AccordionVariant = "contained" | "outlined" | "plain" | "flush";
+export type AccordionSize = "small" | "medium";
+
 export interface AccordionOptions {
   /** Explicit expanded state takes precedence over defaultExpanded. */
   expanded?: boolean;
   /** Initial expanded state when expanded is omitted; false by default. */
   defaultExpanded?: boolean;
   disabled?: boolean;
+  /** Visual weight of the disclosure: raised pill (default), bordered, minimal plain, or flush divider. */
+  variant?: AccordionVariant;
+  /** Compact small disclosure or default medium size. */
+  size?: AccordionSize;
 }
 
-export function accordionRecipe({ expanded, defaultExpanded, disabled }: AccordionOptions) {
+export function accordionRecipe({
+  expanded,
+  defaultExpanded,
+  disabled,
+  variant = "contained",
+  size = "medium",
+}: AccordionOptions) {
   return {
     open: expanded ?? defaultExpanded ?? false,
+    rootAttrs: {
+      "data-variant": variant,
+      "data-size": size,
+    },
     summaryAttrs: {
       "aria-disabled": disabled ? ("true" as const) : undefined,
       "data-disabled": flag(disabled),
       tabindex: disabled ? -1 : undefined,
+    },
+  };
+}
+
+export type VisuallyHiddenElement = "span" | "div" | "p";
+
+export interface VisuallyHiddenOptions {
+  /** Native element to render; defaults to span. */
+  as?: VisuallyHiddenElement;
+  /** Reveal content when it or a descendant receives keyboard focus (e.g. skip links). */
+  focusable?: boolean;
+}
+
+export function visuallyHiddenRecipe({ as = "span", focusable }: VisuallyHiddenOptions = {}) {
+  return {
+    tag: as,
+    className: focusable ? "clay-sr-only clay-sr-only--focusable" : "clay-sr-only",
+    attrs: {
+      "data-focusable": flag(focusable),
     },
   };
 }

@@ -45,4 +45,5 @@ export { default as ClayLighting } from "./ClayLighting.astro";
 export { default as TextField } from "./TextField.astro";
 export { default as Tooltip } from "./Tooltip.astro";
 export { default as Typography } from "./Typography.astro";
+export { default as VisuallyHidden } from "./VisuallyHidden.astro";
 export type { TabItem } from "./Tabs.astro";

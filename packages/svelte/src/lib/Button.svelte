@@ -39,6 +39,7 @@
     loadingPosition,
     disableElevation,
     inflated,
+    wrap,
     motion,
     class: className,
     icon,
@@ -62,6 +63,7 @@
       loadingPosition,
       disableElevation,
       inflated,
+      wrap,
     }),
   );
 

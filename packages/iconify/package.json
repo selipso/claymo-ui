@@ -1,6 +1,6 @@
 {
   "name": "@claymo/iconify",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Icons for Claymo: pairs each label with the icon people expect, and brings any Iconify icon through unplugin-icons.",
   "license": "MIT",
   "publishConfig": {
@@ -43,7 +43,7 @@
     "test": "node --test \"src/**/*.test.js\""
   },
   "dependencies": {
-    "@claymo/core": "0.4.0",
+    "@claymo/core": "0.5.0",
     "magic-string": "^1.4.5",
     "unplugin-icons": "^24.0.1"
   },

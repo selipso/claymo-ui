@@ -45,5 +45,6 @@ export { default as DataTable } from "./DataTable.svelte";
 export { default as TextField } from "./TextField.svelte";
 export { default as Tooltip } from "./Tooltip.svelte";
 export { default as Typography } from "./Typography.svelte";
+export { default as VisuallyHidden } from "./VisuallyHidden.svelte";
 export type { TabsContext } from "./Tabs.svelte";
 export type { DataTableRowParams } from "./DataTable.svelte";

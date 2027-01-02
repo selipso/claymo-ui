@@ -1522,5 +1522,38 @@
       "label",
       "page title"
     ]
+  },
+  "VisuallyHidden": {
+    "category": "Display",
+    "useWhen": [
+      "Screen-reader-only live announcements (with role=\"status\") or hidden labels that would clutter the visual layout.",
+      "Skip-to-content links using focusable so the link appears when reached by keyboard."
+    ],
+    "avoidWhen": [
+      {
+        "when": "The status message should be visible on screen too",
+        "use": "Alert"
+      },
+      {
+        "when": "You only need a visible tooltip hint on hover and focus",
+        "use": "Tooltip"
+      }
+    ],
+    "pitfalls": [
+      "Do not hide interactive controls inside VisuallyHidden unless focusable is set; hidden focus stops confuse keyboard users.",
+      "For raw HTML elements such as a form legend, the .clay-sr-only and .clay-sr-only--focusable CSS classes work directly without an extra wrapper."
+    ],
+    "related": ["Alert", "Typography"],
+    "keywords": [
+      "screen reader",
+      "sr-only",
+      "visually hidden",
+      "skip link",
+      "a11y",
+      "accessibility",
+      "live region",
+      "announce",
+      "aria live"
+    ]
   }
 }

@@ -5,6 +5,7 @@
 - Prefer native elements (`button`, `a`, `input`, `select`, `textarea`, `dialog`, `details`, `progress`). Use ARIA for semantics that HTML doesn't provide, such as `switch`, `tablist`, `tooltip`, and `status`.
 - Fields, checkbox and radio edges, and slider tracks use `--clay-edge` to target at least 3:1 against the page. Text color pairs target 4.5:1.
 - Claymo surfaces have a visible 3px keyboard focus ring. The optional page stylesheet extends it to all elements.
+- Screen-reader utilities: `.clay-sr-only` and `.clay-sr-only--focusable` are supported public CSS utilities (with a matching `VisuallyHidden` component across all bridges) for live-region announcements (`role="status"`), hidden headings/legends, and keyboard-visible skip links.
 - All bridges honor `prefers-reduced-motion: reduce` through the shared stylesheet. It overrides every [motion preset](./motion.md) without hiding loading or control states. Apply the preference separately to motion your app adds.
 - Hover and press change surface depth with a short shadow transition on interactive elements only; static surfaces don't animate their shadows.
 - In forced colors, clay surfaces use a `ButtonText` border in place of shadows, and selected rows and tabs a `Highlight` border.

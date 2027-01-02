@@ -19,7 +19,8 @@ import {
 } from "@claymo/core/reference";
 import { resolveIcon, searchIcons } from "@claymo/iconify";
 import manifest from "../package.json" with { type: "json" };
-import { reviewUsage } from "./review.js";
+import { versionWarnings } from "./project.js";
+import { reviewCss, reviewUsage } from "./review.js";
 
 /** @typedef {import("@claymo/core/reference").Framework} Framework */
 
@@ -29,19 +30,23 @@ const frameworkChoices = frameworks.join(", ");
 /**
  * @param {string | undefined} framework
  * @param {boolean} svelteIslands
+ * @param {string[]} driftWarnings
  */
-function instructions(framework, svelteIslands) {
+function instructions(framework, svelteIslands, driftWarnings) {
   const project = framework
     ? `This project uses ${framework} (detected); every framework argument defaults to it.\n`
     : `Pass the project's framework (${frameworkChoices}) to each tool that accepts it.\n`;
   const islands = svelteIslands
     ? "Astro setup enables Svelte islands by default (detected); pass svelteIslands: false to disable them.\n"
     : "";
-  return `Claymo builds claymorphic (soft, inflated) UIs from npm packages. ${project}${islands}For every view:
+  const versions = driftWarnings.length
+    ? `Version notice:\n${driftWarnings.map((line) => `- ${line}`).join("\n")}\n`
+    : "";
+  return `Claymo builds claymorphic (soft, inflated) UIs from npm packages. ${project}${islands}${versions}For every view:
 1. find_components with what the user needs ("pick a meeting time"), or list_recipes and get_recipe to start from a complete view.
 2. get_components ONCE with every name you will use. Read guidance first, then copy the closest example and change only values its props allow.
 3. Write the view. get_design_principles has the rules for layout, forms, states and phones; find_icon finds icons.
-4. review_usage on every file you wrote. Fix what it finds and run it again until it is clean.
+4. review_usage on every file you wrote (or review_files for a multi-file or CSS audit). Fix what it finds and run it again until it is clean.
 Claymo is not installed yet? First call list_themes to pick ONE palette and a mode, then get_setup: write or merge its files, then run its install command. Never replace an existing package.json.
 Rules: never invent props or components. A component's color prop is a semantic role (primary, error, ...), never a palette name or a CSS color. Set theme attributes once on <html>, never on components. Raised clay means "press me": status labels stay flat.`;
 }
@@ -96,18 +101,20 @@ const principlesMarkdown = () =>
 const ask = (text) => ({ messages: [{ role: "user", content: { type: "text", text } }] });
 
 /**
- * @param {{ framework?: string, svelteIslands?: boolean }} [options]
+ * @param {{ framework?: string, svelteIslands?: boolean, installedVersions?: Record<string, string> }} [options]
  */
 export function createServer({
   framework: projectFramework,
   svelteIslands: projectSvelteIslands = false,
+  installedVersions = {},
 } = {}) {
   if (projectFramework !== undefined && !frameworks.some((name) => name === projectFramework))
     throw new RangeError(`Unknown framework "${projectFramework}". Choose: ${frameworkChoices}.`);
   const detected = /** @type {Framework | undefined} */ (projectFramework);
+  const driftWarnings = versionWarnings(installedVersions, manifest.version);
   const server = new McpServer(
     { name: "claymo", version: manifest.version },
-    { instructions: instructions(detected, projectSvelteIslands) },
+    { instructions: instructions(detected, projectSvelteIslands, driftWarnings) },
   );
   const framework = frameworkInput(detected);
 
@@ -278,25 +285,135 @@ export function createServer({
     {
       title: "Review code that uses Claymo",
       description:
-        "Last step. Checks one file or snippet without running it: unknown components and props, invalid values, missing required props and labels, icon-only buttons without a name, native controls, more than one primary action, flat Chips used as buttons, hard-coded colors, widths that break phones and removed focus rings. Returns each problem with its line and the fix.",
+        'Last step. Checks one file or snippet without running it: unknown components and props, invalid values, missing required props and labels, icon-only buttons without a name, native controls, more than one primary action, flat Chips used as buttons, internal .clay-*__* CSS overrides, hard-coded colors, widths that break phones and removed focus rings. Also accepts standalone CSS when kind is "css". Documented claymo-ignore comments suppress justified exceptions.',
       inputSchema: {
         framework,
         code: z
           .string()
           .min(1)
           .max(200_000)
-          .describe("The complete source of one .astro, .svelte or .tsx file, or a snippet of it."),
+          .describe(
+            "The complete source of one .astro, .svelte, .tsx or .css file, or a snippet of it.",
+          ),
+        kind: z
+          .enum(["markup", "css"])
+          .default("markup")
+          .describe('Pass "css" when reviewing a standalone stylesheet.'),
       },
       annotations: readOnly,
     },
-    async ({ framework, code }) => {
-      const { components, findings } = reviewUsage(framework, code);
+    async ({ framework, code, kind }) => {
+      const { components, findings } =
+        kind === "css" ? reviewCss(code) : reviewUsage(framework, code);
       return reply({
         components,
         findings,
+        ...(driftWarnings.length ? { versionWarnings: driftWarnings } : {}),
         next: findings.length
           ? "Fix every error, and each warning unless there is a reason not to. Then run review_usage again."
           : "No problems found in the source. Now check it in a browser at 320px wide, with the keyboard only, and in light and dark mode.",
+      });
+    },
+  );
+
+  server.registerTool(
+    "review_files",
+    {
+      title: "Batch review multiple files",
+      description:
+        "Reviews multiple .astro, .svelte, .tsx and .css files in one call and returns a consolidated summary with findings grouped by file. Infers framework/CSS from each file extension when omitted.",
+      inputSchema: {
+        framework: z
+          .enum(frameworks)
+          .optional()
+          .describe(
+            `Fallback UI framework for files whose extension is ambiguous (${frameworkChoices}).`,
+          ),
+        files: z
+          .array(
+            z.object({
+              path: z
+                .string()
+                .min(1)
+                .describe("Relative or display file path (e.g. src/App.svelte)."),
+              code: z.string().max(200_000).describe("Complete file source."),
+              framework: z.enum(frameworks).optional(),
+            }),
+          )
+          .min(1)
+          .max(150),
+      },
+      annotations: readOnly,
+    },
+    async ({ framework: fallbackFramework, files }) => {
+      const defaultFramework = fallbackFramework ?? detected;
+      /** @type {Record<string, number>} */
+      const byRule = {};
+      let errors = 0;
+      let warnings = 0;
+      let cleanFiles = 0;
+      /** @type {{ path: string, kind: string, components: string[], findings: ReturnType<typeof reviewUsage>["findings"] }[]} */
+      const flagged = [];
+
+      for (const file of files) {
+        const ext = file.path.split(".").pop()?.toLowerCase();
+        /** @type {{ components: string[], findings: ReturnType<typeof reviewUsage>["findings"] }} */
+        let result;
+        /** @type {string} */
+        let kind;
+        if (ext === "css") {
+          kind = "css";
+          result = reviewCss(file.code);
+        } else {
+          const inferred =
+            file.framework ??
+            (ext === "astro"
+              ? "astro"
+              : ext === "svelte"
+                ? "svelte"
+                : ext === "tsx" || ext === "jsx"
+                  ? "solid"
+                  : defaultFramework);
+          if (!inferred) {
+            throw new RangeError(
+              `Cannot infer framework for "${file.path}". Pass framework (${frameworkChoices}).`,
+            );
+          }
+          kind = inferred;
+          result = reviewUsage(inferred, file.code);
+        }
+        if (result.findings.length === 0) {
+          cleanFiles++;
+          continue;
+        }
+        for (const finding of result.findings) {
+          if (finding.severity === "error") errors++;
+          else warnings++;
+          byRule[finding.rule] = (byRule[finding.rule] ?? 0) + 1;
+        }
+        flagged.push({
+          path: file.path,
+          kind,
+          components: result.components,
+          findings: result.findings,
+        });
+      }
+
+      return reply({
+        summary: {
+          filesReviewed: files.length,
+          cleanFiles,
+          filesWithIssues: flagged.length,
+          errors,
+          warnings,
+          byRule,
+        },
+        ...(driftWarnings.length ? { versionWarnings: driftWarnings } : {}),
+        files: flagged,
+        next:
+          flagged.length > 0
+            ? "Fix reported errors first, then review warnings (or document justified exceptions with claymo-ignore comments) and re-run review_files."
+            : "All reviewed files are clean.",
       });
     },
   );

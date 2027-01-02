@@ -228,7 +228,7 @@
         "props": {
           "value": {
             "type": ["string", "number", "null"],
-            "description": "Controlled native control value. Update it in onChange to accept user input. Null represents an empty value."
+            "description": "Controlled or bindable (`bind:value`) native control value. Cursor selection and scroll position are preserved across focused updates. Null represents an empty value."
           },
           "defaultValue": {
             "type": ["string", "number", "null"],
@@ -244,7 +244,8 @@
         ],
         "events": [
           "oninput(event) and onchange(event): native event handlers on the control.",
-          "onChange(event): callback following input for input/textarea, or change for select."
+          "onChange(event): callback following input for input/textarea, or change for select.",
+          "Use bind:control for a typed reference to the underlying HTMLInputElement, HTMLTextAreaElement or HTMLSelectElement."
         ],
         "examples": [
           {

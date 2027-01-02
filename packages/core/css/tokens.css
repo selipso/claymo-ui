@@ -13,6 +13,8 @@
   color-scheme: light dark;
 
   --clay-font: "Source Sans 3", system-ui, sans-serif;
+  --clay-font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+  --clay-content-width: 65ch;
   --clay-border-width: 1px;
   --clay-highlight: white;
 

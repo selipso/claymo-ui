@@ -20,6 +20,8 @@ export interface ButtonOptions {
   disableElevation?: boolean;
   /** Opt-in SVG dome shading; needs ClayLighting on the page. */
   inflated?: boolean;
+  /** Allow multiline button labels, including unbroken strings like URLs. */
+  wrap?: boolean;
 }
 
 export interface ButtonRecipe {
@@ -46,6 +48,7 @@ export function buttonRecipe(o: ButtonOptions): ButtonRecipe {
       "data-full-width": flag(o.fullWidth),
       "data-no-elevation": flag(o.disableElevation),
       "data-inflated": flag(o.inflated && variant !== "text"),
+      "data-wrap": flag(o.wrap),
       "data-loading": o.loading ? (o.loadingPosition ?? "center") : undefined,
       "data-clay-interactive": "",
       "aria-busy": o.loading ? "true" : undefined,

@@ -133,6 +133,11 @@
         "type": "boolean",
         "default": false,
         "description": "Enable SVG dome shading; render ClayLighting once in the document."
+      },
+      "wrap": {
+        "type": "boolean",
+        "default": false,
+        "description": "Allow multiline labels, including unbroken strings such as long URLs or email addresses, while preserving icon alignment and touch targets."
       }
     },
     "bridges": {

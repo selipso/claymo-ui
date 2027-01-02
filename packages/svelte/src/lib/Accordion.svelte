@@ -19,6 +19,8 @@
     expanded,
     defaultExpanded,
     disabled,
+    variant,
+    size,
     summary,
     onChange,
     ontoggle,
@@ -32,7 +34,7 @@
   let localOpen = $state(initialDefault);
   let details = $state<HTMLDetailsElement>();
   const isOpen = $derived(expanded !== undefined ? expanded : localOpen);
-  const recipe = $derived(accordionRecipe({ expanded: isOpen, disabled }));
+  const recipe = $derived(accordionRecipe({ expanded: isOpen, disabled, variant, size }));
 
   const handleToggle: NonNullable<Props["ontoggle"]> = (event) => {
     const open = event.currentTarget.open;
@@ -54,6 +56,7 @@
 
 <details
   {...rest}
+  {...recipe.rootAttrs}
   bind:this={details}
   class={["clay-accordion", className]}
   data-motion={motion}

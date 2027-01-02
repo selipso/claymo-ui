@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { syncControlValue, type TextControl } from "./behavior/input.ts";
 import { sliderMarks, sliderPercent, sliderValue, textFieldRecipe } from "./input.ts";
 
 test("text field helper text describes the control before consumer descriptions", () => {
@@ -45,4 +46,87 @@ test("percentages handle out-of-range and collapsed inputs", () => {
   assert.equal(sliderPercent(-4, 0, 12), 0);
   assert.equal(sliderPercent(13, 0, 12), 100);
   assert.equal(sliderPercent(2, 2, 2), 0);
+});
+
+test("syncControlValue skips identical values and preserves selection and scroll when focused", () => {
+  let writes = 0;
+  let value = "hello world";
+  let selection: [number, number, string | undefined] | undefined;
+  const control = {
+    get value() {
+      return value;
+    },
+    set value(next: string) {
+      writes++;
+      value = next;
+      // Simulate browsers collapsing selection to the end and resetting scroll on write.
+      control.selectionStart = next.length;
+      control.selectionEnd = next.length;
+      control.scrollTop = 0;
+      control.scrollLeft = 0;
+    },
+    selectionStart: 2,
+    selectionEnd: 5,
+    selectionDirection: "backward" as const,
+    scrollTop: 120,
+    scrollLeft: 14,
+    ownerDocument: null as unknown as Document,
+    setSelectionRange(start: number, end: number, dir?: "forward" | "backward" | "none") {
+      selection = [start, end, dir];
+      control.selectionStart = start;
+      control.selectionEnd = end;
+    },
+  };
+  control.ownerDocument = { activeElement: control } as unknown as Document;
+
+  // Identical value: zero writes, selection untouched.
+  syncControlValue(control as unknown as TextControl, "hello world");
+  assert.equal(writes, 0);
+  assert.equal(selection, undefined);
+
+  // External update while focused: restores selection, direction and scroll.
+  syncControlValue(control as unknown as TextControl, "hello brave world");
+  assert.equal(writes, 1);
+  assert.deepEqual(selection, [2, 5, "backward"]);
+  assert.equal(control.scrollTop, 120);
+  assert.equal(control.scrollLeft, 14);
+
+  // Shorter replacement text: clamps selection cleanly.
+  control.selectionStart = 10;
+  control.selectionEnd = 15;
+  syncControlValue(control as unknown as TextControl, "hi!");
+  assert.deepEqual(selection, [3, 3, "backward"]);
+
+  // Unfocused control: updates value without calling setSelectionRange.
+  selection = undefined;
+  control.ownerDocument = { activeElement: null } as unknown as Document;
+  syncControlValue(control as unknown as TextControl, "updated");
+  assert.equal(value, "updated");
+  assert.equal(selection, undefined);
+});
+
+test("syncControlValue handles selects and non-selectable input types safely", () => {
+  const select = {
+    value: "a",
+    ownerDocument: { activeElement: null },
+  };
+  syncControlValue(select as unknown as TextControl, "b");
+  assert.equal(select.value, "b");
+
+  const email = {
+    value: "a@b.co",
+    get selectionStart() {
+      throw new Error("InvalidStateError");
+    },
+    get selectionEnd() {
+      throw new Error("InvalidStateError");
+    },
+    setSelectionRange() {
+      throw new Error("InvalidStateError");
+    },
+    ownerDocument: null as unknown as Document,
+  };
+  email.ownerDocument = { activeElement: email } as unknown as Document;
+  syncControlValue(email as unknown as TextControl, "c@d.co");
+  assert.equal(email.value, "c@d.co");
 });

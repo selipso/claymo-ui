@@ -163,11 +163,27 @@
   white-space: nowrap;
   border: 0;
 }
+.clay-sr-only--focusable:is(:focus, :focus-within) {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
+}
 
 @media (forced-colors: active) {
   /* Shadows and fills are gone, so an edge carries the shape. Doubled class: components that set
    * border: 0 load later. Rows, tabs and text buttons have no surface until they are selected. */
-  .clay.clay:not(.clay-slider__input, .clay-list-item-button, .clay-tab, [data-variant="text"]) {
+  .clay.clay:not(
+      .clay-slider__input,
+      .clay-list-item-button,
+      .clay-tab,
+      [data-variant="text"],
+      .clay-accordion:is([data-variant="plain"], [data-variant="flush"]) > .clay-accordion__summary,
+      .clay-accordion:is([data-variant="plain"], [data-variant="flush"]) > .clay-accordion__content
+    ) {
     border: var(--clay-border-width) solid ButtonText;
     box-shadow: none;
   }

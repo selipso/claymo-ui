@@ -1,9 +1,15 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { detectFramework, detectSvelteIslands, readProject } from "./project.js";
+import {
+  detectFramework,
+  detectInstalledVersions,
+  detectSvelteIslands,
+  readProject,
+  versionWarnings,
+} from "./project.js";
 
 test("an installed bridge wins; otherwise app frameworks take precedence over their islands", () => {
   assert.equal(detectFramework({ dependencies: { astro: "7", "@claymo/svelte": "0" } }), "svelte");
@@ -64,14 +70,48 @@ test("reads project defaults from package.json, tolerating absence but not inval
   const dir = mkdtempSync(path.join(tmpdir(), "claymo-mcp-project-"));
   try {
     const manifest = path.join(dir, "package.json");
-    assert.deepEqual(readProject(dir), { framework: undefined, svelteIslands: false });
+    assert.deepEqual(readProject(dir), {
+      framework: undefined,
+      svelteIslands: false,
+      installedVersions: {},
+    });
     writeFileSync(manifest, JSON.stringify({ dependencies: { astro: "7", svelte: "5" } }));
-    assert.deepEqual(readProject(dir), { framework: "astro", svelteIslands: true });
-    writeFileSync(manifest, JSON.stringify({ devDependencies: { "@claymo/solid": "0" } }));
-    assert.deepEqual(readProject(dir), { framework: "solid", svelteIslands: false });
+    assert.deepEqual(readProject(dir), {
+      framework: "astro",
+      svelteIslands: true,
+      installedVersions: {},
+    });
+    writeFileSync(manifest, JSON.stringify({ devDependencies: { "@claymo/solid": "^0.4.0" } }));
+    assert.deepEqual(readProject(dir), {
+      framework: "solid",
+      svelteIslands: false,
+      installedVersions: { "@claymo/solid": "^0.4.0" },
+    });
+    // Prefer the resolved node_modules version when present.
+    mkdirSync(path.join(dir, "node_modules", "@claymo", "solid"), { recursive: true });
+    writeFileSync(
+      path.join(dir, "node_modules", "@claymo", "solid", "package.json"),
+      JSON.stringify({ name: "@claymo/solid", version: "0.4.2" }),
+    );
+    assert.deepEqual(
+      detectInstalledVersions({ devDependencies: { "@claymo/solid": "^0.4.0" } }, dir),
+      {
+        "@claymo/solid": "0.4.2",
+      },
+    );
     writeFileSync(manifest, "{");
     assert.throws(() => readProject(dir), SyntaxError);
   } finally {
     rmSync(dir, { recursive: true });
   }
+});
+
+test("reports version drift warnings when installed packages differ from MCP version", () => {
+  assert.deepEqual(versionWarnings({ "@claymo/svelte": "0.5.0" }, "0.5.0"), []);
+  const older = versionWarnings({ "@claymo/svelte": "0.4.0" }, "0.5.0");
+  assert.equal(older.length, 1);
+  assert.match(older[0], /@claymo\/svelte is on 0\.4\.0 while @claymo\/mcp is 0\.5\.0/);
+  const newer = versionWarnings({ "@claymo/core": "0.6.0" }, "0.5.0");
+  assert.equal(newer.length, 1);
+  assert.match(newer[0], /newer than @claymo\/mcp/);
 });

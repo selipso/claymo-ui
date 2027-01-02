@@ -7,7 +7,12 @@
     HTMLTextareaAttributes,
   } from "svelte/elements";
   import { fieldIconMarkup, type Color, type IconProp, type Size } from "@claymo/core";
-  import { afterFormReset, attachSelect, attachSuggestions } from "@claymo/core/behavior/input";
+  import {
+    afterFormReset,
+    attachSelect,
+    attachSuggestions,
+    syncControlValue,
+  } from "@claymo/core/behavior/input";
   import {
     autofillToken,
     textFieldDefaults,
@@ -58,6 +63,8 @@
     placeholder?: string;
     value?: string | number | null;
     defaultValue?: string | number | null;
+    /** Bindable reference to the underlying native input, textarea or select element. */
+    control?: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
     /** Fires on every input (MUI semantics); for `select` on change. */
     onChange?: (event: Event) => void;
     /** Icon-sized content (about 20px) inside the left edge. */
@@ -90,8 +97,9 @@
     name,
     id: idProp,
     placeholder,
-    value,
+    value = $bindable(),
     defaultValue,
+    control = $bindable(),
     onChange,
     startAdornment,
     endAdornment,
@@ -138,11 +146,9 @@
   const textareaRest = $derived(rest as unknown as HTMLTextareaAttributes);
   const selectRest = $derived(rest as unknown as HTMLSelectAttributes);
 
-  let control = $state<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>();
-
   $effect(() => {
-    if (control && controlledText !== undefined && control.value !== controlledText) {
-      control.value = controlledText;
+    if (control && controlledText !== undefined) {
+      syncControlValue(control, controlledText);
     }
   });
 
@@ -157,7 +163,7 @@
       }
     }
     return afterFormReset(control, () => {
-      if (control && controlledText !== undefined) control.value = controlledText;
+      if (control && controlledText !== undefined) syncControlValue(control, controlledText);
     });
   });
 
@@ -178,18 +184,20 @@
   function syncControlled() {
     if (value !== undefined) {
       queueMicrotask(() => {
-        if (control && controlledText !== undefined && control.value !== controlledText) {
-          control.value = controlledText;
+        if (control && controlledText !== undefined) {
+          syncControlValue(control, controlledText);
         }
       });
     }
   }
   function handleInput(event: Event) {
+    if (value !== undefined && control) value = control.value;
     callUser(oninput, event);
     onChange?.(event);
     syncControlled();
   }
   function handleSelectChange(event: Event) {
+    if (value !== undefined && control) value = control.value;
     callUser(onchange, event);
     onChange?.(event);
     syncControlled();

@@ -66,6 +66,12 @@ test("button ignores inflated on text variant", () => {
   assert.equal(buttonRecipe({ inflated: true, variant: "contained" }).attrs["data-inflated"], "");
 });
 
+test("button wrap sets data-wrap only when enabled", () => {
+  assert.equal(buttonRecipe({}).attrs["data-wrap"], undefined);
+  assert.equal(buttonRecipe({ wrap: false }).attrs["data-wrap"], undefined);
+  assert.equal(buttonRecipe({ wrap: true }).attrs["data-wrap"], "");
+});
+
 test("disabled tab always uses tabindex -1", () => {
   const disabled = tabRecipe({
     value: "a",

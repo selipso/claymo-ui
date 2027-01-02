@@ -18,6 +18,7 @@
   let dismissOpen = $state(false);
   let dismissReasons = $state<string[]>([]);
   let showCsrDefault = $state(false);
+  let locked = $state("locked");
 
   // Close then reopen in one interaction: the queued native `close` must not close it again.
   async function reopen() {
@@ -68,7 +69,7 @@
 
 <section aria-label="Consistency checks">
   <label><Checkbox checked={false} /> Locked unchecked</label>
-  <TextField label="Locked text" value="locked" />
+  <TextField label="Locked text" bind:value={locked} onChange={() => (locked = "locked")} />
   <Button id="mount-csr-default" onclick={() => (showCsrDefault = true)}
     >Mount default checkbox</Button
   >

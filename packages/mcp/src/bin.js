@@ -9,6 +9,8 @@ const { values } = parseArgs({ options: { framework: { type: "string" } } });
 const project = readProject(process.cwd());
 const framework = values.framework ?? project.framework;
 
-await createServer({ framework, svelteIslands: project.svelteIslands }).connect(
-  new StdioServerTransport(),
-);
+await createServer({
+  framework,
+  svelteIslands: project.svelteIslands,
+  installedVersions: project.installedVersions,
+}).connect(new StdioServerTransport());

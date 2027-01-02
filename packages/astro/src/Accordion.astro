@@ -9,12 +9,22 @@ type Props = Omit<HTMLAttributes<"details">, "open"> &
     motion?: MotionPreset;
   };
 
-const { expanded, defaultExpanded, disabled, motion, class: className, ...rest } = Astro.props;
-const recipe = accordionRecipe({ expanded, defaultExpanded, disabled });
+const {
+  expanded,
+  defaultExpanded,
+  disabled,
+  variant,
+  size,
+  motion,
+  class: className,
+  ...rest
+} = Astro.props;
+const recipe = accordionRecipe({ expanded, defaultExpanded, disabled, variant, size });
 ---
 
 <details
   {...rest}
+  {...recipe.rootAttrs}
   class:list={["clay-accordion", className]}
   open={recipe.open}
   data-clay-accordion

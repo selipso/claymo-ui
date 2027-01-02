@@ -1,0 +1,14 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { visuallyHiddenRecipe, type VisuallyHiddenOptions } from "@claymo/core/surfaces";
+
+type Props = HTMLAttributes<"span"> & VisuallyHiddenOptions;
+
+const { as, focusable = false, class: className, ...rest } = Astro.props;
+const recipe = visuallyHiddenRecipe({ as, focusable });
+const Tag = recipe.tag;
+---
+
+<Tag {...rest} {...recipe.attrs} class:list={[recipe.className, className]}>
+  <slot />
+</Tag>

@@ -250,6 +250,7 @@ const forwardedAttributes = new Set([
   "svelte/Autocomplete.class",
   "svelte/Autocomplete.aria-describedby",
   "svelte/Chip.onclick",
+  "svelte/TextField.control",
   "solid/Autocomplete.class",
   "solid/Autocomplete.ref",
   "solid/Autocomplete.aria-describedby",

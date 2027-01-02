@@ -29,6 +29,7 @@ import {
   attachSelect,
   attachSuggestions,
   floatPopup,
+  syncControlValue,
 } from "@claymo/core/behavior/input";
 import {
   addAutocompleteValue,
@@ -78,8 +79,7 @@ function setValue(
   control: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
   value: string | number,
 ) {
-  const text = String(value);
-  if (control.value !== text) control.value = text;
+  syncControlValue(control, String(value));
 }
 
 const LabelContext = createContext<(() => boolean) | null>(null);

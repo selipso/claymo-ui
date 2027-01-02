@@ -9,7 +9,7 @@ import {
   listRecipes,
 } from "@claymo/core/reference";
 import { readDeclarations } from "./markup.js";
-import { contentNames, reviewUsage } from "./review.js";
+import { contentNames, reviewCss, reviewUsage } from "./review.js";
 
 /** Rule and line of each finding: `["invalid-value:3"]`. */
 const found = (framework, code) =>
@@ -306,23 +306,63 @@ test("helpers of @claymo/iconify are not components", () => {
   );
 });
 
-test("Svelte: bind: works for this only, unless the reference documents the binding", () => {
+test("Svelte: bind: works for this and bindings documented in the reference", () => {
   for (const code of [
-    '<TextField label="Email" bind:value={email} />',
-    '<TextField label="Email" bind:value />',
+    "<Checkbox checked={ok} bind:checked={ok} />",
     '<Dialog title="Edit" bind:open>Text</Dialog>',
   ])
     assert.deepEqual(found("svelte", code), ["not-bindable:1"], code);
   assert.match(
-    reviewUsage("svelte", '<TextField label="Email" bind:value={email} />').findings[0].fix,
-    /value=\{email\}.*onChange/,
-  );
-  assert.match(
     reviewUsage("svelte", "<Dialog bind:open>Text</Dialog>").findings[0].fix,
     /\{open\}.*onClose/,
   );
+  // TextField documents bind:value and bind:control in v0.5.0.
+  assert.deepEqual(found("svelte", '<TextField label="Email" bind:value={email} />'), []);
+  assert.deepEqual(
+    found(
+      "svelte",
+      '<TextField label="Body" multiline bind:control={textarea} bind:value={body} />',
+    ),
+    [],
+  );
   assert.deepEqual(found("svelte", '<TextField label="Email" bind:this={field} />'), []);
   assert.deepEqual(found("svelte", "<label>Name <input bind:value={name} /></label>"), []);
+});
+
+test("detects internal .clay-*__* overrides, standalone CSS issues, and claymo-ignore exceptions", () => {
+  assert.deepEqual(found("svelte", "<style>.clay-button__label { white-space: normal; }</style>"), [
+    "internal-css-override:1",
+  ]);
+  const cssResult = reviewCss(
+    [
+      ".card { color: #ff0000; width: 480px; }",
+      ".clay-text-field__input { padding: 4px; }",
+      ".sr-only { position: absolute; }",
+      "button:focus { outline: none; }",
+    ].join("\n"),
+  );
+  assert.deepEqual(
+    cssResult.findings.map(({ rule, line }) => `${rule}:${line}`),
+    [
+      "hard-coded-color:1",
+      "fixed-width:1",
+      "internal-css-override:2",
+      "duplicate-sr-only:3",
+      "focus-ring:4",
+    ],
+  );
+  // Documented claymo-ignore suppresses the named rule on the same or next line only.
+  const suppressedMarkup = [
+    "<!-- claymo-ignore: native-control — custom rich editor needs raw textarea -->",
+    '<textarea aria-label="Editor"></textarea>',
+    "<button>Still flagged</button>",
+  ].join("\n");
+  assert.deepEqual(found("astro", suppressedMarkup), ["native-control:3"]);
+  const suppressedCss = [
+    "/* claymo-ignore: internal-css-override — temporary shim until v0.6 */",
+    ".clay-button__label { gap: 4px; }",
+  ].join("\n");
+  assert.deepEqual(reviewCss(suppressedCss).findings, []);
 });
 
 test("only the element that takes focus decides whether its outline may go", () => {

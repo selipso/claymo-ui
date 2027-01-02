@@ -1,8 +1,8 @@
 # Claymo v1.0 Roadmap & Architecture Plan
 
-This document is the implementation plan for taking Claymo from `v0.4.0` (47 components across Astro, Svelte 5, and Solid 2) to `v1.0.0`: a flagship, cross-platform claymorphic design system built on web-native TypeScript and CSS that works cleanly across modern browsers, PWAs, Capacitor (iOS WKWebView and Android WebView), Tauri, Electron, and every major frontend framework.
+This document is the implementation plan for taking Claymo from `v0.4.0` (47 components across Astro, Svelte 5, and Solid 2) through `v0.5.0` (real-world ergonomics & MCP audit upgrades) to `v1.0.0`: a flagship, cross-platform claymorphic design system built on web-native TypeScript and CSS that works cleanly across modern browsers, PWAs, Capacitor (iOS WKWebView and Android WebView), Tauri, Electron, and every major frontend framework.
 
-Every milestone preserves the core invariants in [AGENTS.md](AGENTS.md): zero runtime JS dependencies in `@claymo/core`, native-first HTML, reference-as-contract, 320px fit, WCAG 2.2 AA contrast, RTL logical properties, forced colors, and `prefers-reduced-motion`.
+Every milestone preserves the core invariants in [AGENTS.md](AGENTS.md): zero runtime JS dependencies in `@claymo/core`, native-first HTML, reference-as-contract, 320px fit, WCAG 2.2 AA contrast, RTL logical properties, forced colors, and `prefers-reduced-motion`. (Note: `@claymo/elements` uses Lit as its Web Component authoring library while `@claymo/core` itself stays dependency-free.)
 
 ---
 
@@ -10,41 +10,73 @@ Every milestone preserves the core invariants in [AGENTS.md](AGENTS.md): zero ru
 
 ### Runtime & Platform Targets
 
-| Surface                            | Target Floor (Default Bundle)                                                             | Extended Floor (`compat.css` + fallbacks)                                   |
-| ---------------------------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Desktop browsers                   | Chrome 123+, Safari 17.5+, Firefox 128+                                                   | Chrome 105+, Safari 15.4+, Firefox 113+ (incl. ESR)                         |
-| iOS Safari / Capacitor WKWebView   | iOS 17.5+                                                                                 | iOS 15.4+                                                                   |
-| Android Chrome / Capacitor WebView | WebView 123+                                                                              | WebView 105+                                                                |
-| Desktop WebViews                   | Tauri v2, Electron 28+                                                                    | Tauri v1+, Electron 22+                                                     |
-| Frameworks                         | Astro, Svelte 5, Solid 2, React 18.3+/19, Web Components (`@claymo/elements`), Vanilla TS | Vue 3, Angular, Ionic/Capacitor, HTMX, Rails/Laravel via `@claymo/elements` |
+| Surface                            | Target Floor (Default Bundle)                                                                 | Extended Floor (`compat.css` + fallbacks)                                         |
+| ---------------------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Desktop browsers                   | Chrome 123+, Safari 17.5+, Firefox 128+                                                       | Chrome 105+, Safari 15.4+, Firefox 113+ (incl. ESR)                               |
+| iOS Safari / Capacitor WKWebView   | iOS 17.5+                                                                                     | iOS 15.4+                                                                         |
+| Android Chrome / Capacitor WebView | WebView 123+                                                                                  | WebView 105+                                                                      |
+| Desktop WebViews                   | Tauri v2, Electron 28+                                                                        | Tauri v1+, Electron 22+                                                           |
+| Frameworks                         | Astro, Svelte 5, Solid 2, React 18.3+/19, Lit Web Components (`@claymo/elements`), Vanilla TS | Vue 3, Angular, Ionic/Capacitor, HTMX, Rails/Laravel via `@claymo/elements` (Lit) |
 
 ### Milestone Dependency Order
 
 Work through milestones in order unless a task is explicitly scoped to an independent leaf component. M1–M3 establish the platform, CSS cascade, and token foundation that M4–M7 build on, avoiding churn across bridges and reference schemas.
 
 ```text
-M1 (Mobile/Capacitor Platform & Compat)
-  ├──> M2 (Next-Gen Clay Material & @layer)
-  │      └──> M3 (Themes, Finishes, Density & Scale Tokens)
-  │             └──> M4 (@claymo/elements & @claymo/react)
-  │                    ├──> M5 (Mobile & App-Shell Components)
-  │                    ├──> M6 (Form & Feedback Upgrades)
-  │                    └──> M7 (App Completeness & v1.0 E2E Gate)
-  └──> (M5/M6/M7 components may be built in Astro/Svelte/Solid first, then mirrored in M4)
+v0.5.0 (Biblioplex Ergonomics, Disclosures, A11y Utilities & MCP Audits)
+  └──> M1 (Mobile/Capacitor Platform & Compat)
+         ├──> M2 (Next-Gen Clay Material & @layer)
+         │      └──> M3 (Themes, Finishes, Density, Scale Tokens & CSS+Thin Layout Primitives)
+         │             └──> M4 (@claymo/elements in Lit & @claymo/react + Framework Bridges)
+         │                    ├──> M5 (Mobile & App-Shell Components incl. Responsive Navigation)
+         │                    ├──> M6 (Form, FileUpload, Selectable Table & Feedback Upgrades)
+         │                    └──> M7 (App Completeness, SSR Pagination & v1.0 E2E Gate)
+         └──> (Independent leaf components like Pagination may be pulled forward after M3)
 ```
 
 ### Status Tracker
 
-| Milestone | Scope                                                                                                                                                                 | Status  |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| Pre-M1    | Quick-win fixes (RTL logical padding, `@media (hover: hover)`, `@scope` removal, `*-on` contrast tests, `afterFormReset` dedupe, `dialog:modal` + `scrollbar-gutter`) | Done    |
-| M1        | Mobile/Capacitor platform layer, safe areas, overlay stack, haptics hook, `commandfor` & `popover` fallbacks                                                          | Planned |
-| M2        | CSS-only `inflated` lighting, dark-mode rim sheen, frosted scrims, `@layer claymo`                                                                                    | Planned |
-| M3        | Neutral/editorial palettes, `data-finish`, `data-density`, spacing/radius/z-index tokens, `claymo.compat.css`                                                         | Planned |
-| M4        | `@claymo/elements` (light-DOM Web Components), `@claymo/react`, 5-target contract pipeline                                                                            | Planned |
-| M5        | `BottomNavigation`, gesture `BottomSheet`, `CommandPalette`, `Popover`, `ContextMenu`                                                                                 | Planned |
-| M6        | `Toast` queue, `SegmentedControl`, `TextField` ergonomics, `OTPInput`, `FileUpload`                                                                                   | Planned |
-| M7        | `TimePicker`/`DateTimePicker`, Range `Slider`, `Breadcrumbs`, `Pagination`, `Stepper`, `AvatarGroup`, `EmptyState`, real-device/Capacitor E2E                         | Planned |
+| Milestone | Scope                                                                                                                                                                                                                                                           | Status  |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| Pre-M1    | Quick-win fixes (RTL logical padding, `@media (hover: hover)`, `@scope` removal, `*-on` contrast tests, `afterFormReset` dedupe, `dialog:modal` + `scrollbar-gutter`)                                                                                           | Done    |
+| v0.5.0    | Biblioplex feedback release: `TextField` refs + `$bindable` value + cursor/scroll sync, `Button` `wrap`, compact `Accordion`, `Typography` `tabular`, `.clay-sr-only` / `VisuallyHidden`, `--clay-font-mono`/`--clay-content-width`, MCP audit & version checks | Done    |
+| M1        | Mobile/Capacitor platform layer, safe areas, overlay stack, haptics hook, `commandfor` & `popover` fallbacks                                                                                                                                                    | Planned |
+| M2        | CSS-only `inflated` lighting, dark-mode rim sheen, frosted scrims, `@layer claymo`                                                                                                                                                                              | Planned |
+| M3        | Neutral/editorial palettes, `data-finish`, `data-density`, spacing/radius/typography/z-index tokens, CSS layout layer + thin primitives (`Container`, `Stack`, `Row`, `Grid`, `Toolbar`), `claymo.compat.css`                                                   | Planned |
+| M4        | `@claymo/elements` (Lit Light-DOM Web Components), `@claymo/react`, 5-target contract pipeline alongside Astro/Svelte/Solid bridges                                                                                                                             | Planned |
+| M5        | `BottomNavigation`, responsive `AppBar` + `Navigation`, gesture `BottomSheet`, `CommandPalette`, `Popover`, `ContextMenu`                                                                                                                                       | Planned |
+| M6        | `Toast` queue, `SegmentedControl`, `TextField` ergonomics, `OTPInput`, `FileUpload` (with `loading`/`error`/replace), Selectable `Table` rows                                                                                                                   | Planned |
+| M7        | `TimePicker`/`DateTimePicker`, Range `Slider`, `Breadcrumbs`, SSR-capable `Pagination` (with `href` & `showJump`), `Stepper`, `AvatarGroup`, `EmptyState`, real-device/Capacitor E2E                                                                            | Planned |
+
+---
+
+## 1.5 Release `v0.5.0`: Implementer Ergonomics, Disclosures, A11y Utilities & MCP Audits
+
+### Goal
+
+Ship the highest-impact, zero-architectural-conflict feedback from real-world Astro + Svelte production usage (`Biblioplex`) ahead of M1–M4 so downstream teams can immediately remove DOM workarounds and fragile overrides, while establishing clean contracts before M4 multiplies bridges.
+
+### Scope
+
+1. **`TextField` control reference, Svelte `$bindable` value, and cursor/scroll preservation**:
+   - Core helper `syncControlValue(control, nextValue)` in `packages/core/src/behavior/input.ts` shared across bridges: skips redundant `.value` assignments, preserves and clamps `selectionStart`/`selectionEnd`/`selectionDirection` and `scrollTop`/`scrollLeft` when the control is focused.
+   - Svelte `TextField` exposes `bind:control` (typed `HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement`) and `$bindable()` `value`.
+   - Solid `TextField` exposes `controlRef` and uses `syncControlValue`.
+2. **Multiline `Button` labels (`wrap`)**:
+   - `wrap?: boolean` (`data-wrap`) in `ButtonOptions` and `button.css`: enables normal wrapping and `overflow-wrap: anywhere` for long labels/URLs with vertical padding and preserved icon alignment and touch targets.
+3. **Compact `Accordion` / Disclosure variants**:
+   - `variant?: "contained" | "outlined" | "plain" | "flush"` and `size?: "small" | "medium"` on `Accordion` (`surfaces.ts`, `surfaces.css`, all bridges) preserving native `<details>`/`<summary>` semantics.
+4. **`Typography` `tabular` & foundational editorial tokens**:
+   - `tabular?: boolean` (`data-tabular`, `font-variant-numeric: tabular-nums`) on `Typography`.
+   - Add `--clay-font-mono` and `--clay-content-width` tokens in `tokens.css` (full spacing & fluid heading scale follows in M3).
+5. **Public accessibility utilities**:
+   - Document and stabilize `.clay-sr-only`, add `.clay-sr-only--focusable` for skip links in `material.css`, and ship a thin `VisuallyHidden` component (`as`, `focusable`) across Astro, Svelte, and Solid.
+6. **MCP Audit & Version Compatibility (`@claymo/mcp`)**:
+   - Read installed `@claymo/*` versions in `project.js` and surface version-drift warnings in `server.js` instructions and setup/audit output.
+   - Detect internal `.clay-*__*` CSS selector overrides in `review.js`.
+   - Support standalone `.css` file reviews (token duplication, hex colors, focus-ring removal, internal overrides, custom `.sr-only` duplication).
+   - Recognize documented exception comments (`claymo-ignore: <rule> — <reason>`).
+   - Add batch multi-file auditing (`review_files`) returning a consolidated report.
 
 ---
 
@@ -296,16 +328,29 @@ Just like `data-motion` and `data-palette`, both work on `<html>`, any container
   ```
   Controls spacing in `DataTable`, `List`, `Card`, `TextField`, `Button`, and `Menu` while preserving `>= 36px` desktop and `>= 44px` coarse-pointer touch targets (`@media (pointer: coarse)` clamps minimums).
 
-#### 3.3 Public Design Token Scales
+#### 3.3 Public Design Token Scales & Responsive Typography
 
 Expose semantic scale tokens in `packages/core/css/tokens.css` (aligned with `principles.json` 4px rhythm):
 
 - Spacing: `--clay-space-1: 4px` through `--clay-space-12: 48px`.
 - Radii: `--clay-radius-xs: 8px`, `--clay-radius-sm: 14px`, `--clay-radius-md: 22px`, `--clay-radius-lg: 32px`, `--clay-radius-pill: 999px`.
-- Typography: `--clay-font-display`, `--clay-font-mono`, `--clay-text-xs` through `--clay-text-3xl`.
+- Typography & measure: `--clay-font-display`, `--clay-font-mono` (introduced in `v0.5.0`), `--clay-content-width` (introduced in `v0.5.0`), responsive fluid heading scale (`--clay-text-xs` through `--clay-text-3xl` / heading clamp tokens), and optional `monospace` / fluid heading behavior on `Typography` (building on `tabular` from `v0.5.0`).
 - Z-index layers: `--clay-z-sticky: 1100`, `--clay-z-tooltip: 1200`, `--clay-z-overlay: 1300`, `--clay-z-snackbar: 1400`, `--clay-z-popover: 1500` (used as fallback when top-layer `popover` is unavailable).
 
-#### 3.4 Compatibility Stylesheet (`@claymo/core/claymo.compat.css`)
+#### 3.4 Composition CSS Layout Layer + Thin Layout Primitives & `Toolbar`
+
+Own common layout rhythm without shipping an atomic utility framework by layering **composition CSS classes first**, then **thin bridged components** over those exact classes:
+
+- **CSS layer (`packages/core/css/components/layout.css`, inside `@layer claymo.components`)**:
+  - `.clay-container` (`data-max-width="sm | md | lg | xl | prose"`, backed by `--clay-content-width`)
+  - `.clay-stack` (vertical flex/grid stack, `data-gap="1..12"` mapped to `--clay-space-*`, `data-align`)
+  - `.clay-row` (horizontal flex row, `data-wrap`, `data-gap="1..12"`, `data-align`, `data-justify`)
+  - `.clay-grid` (responsive auto-fit grid, `data-gap="1..12"`, `--clay-grid-min`)
+  - `.clay-toolbar` (`role="toolbar"` action bar with `data-wrap`, `data-gap`, consistent control sizing, distinct from connected `ButtonGroup` pills)
+- **Thin primitives (`Container`, `Stack`, `Row`, `Grid`, `Toolbar`)**:
+  - Pure recipe functions in `packages/core/src/layout.ts` (zero JS behavior) wrapped across all active bridges (`as` element prop supported so semantic tags stay clean; developers can also apply `.clay-stack` / `.clay-row` directly to `<form>`, `<section>`, `<nav>`, or `<ul>` without an extra wrapper `<div>`).
+
+#### 3.5 Compatibility Stylesheet (`@claymo/core/claymo.compat.css`)
 
 Add a build-time CSS generator script (`packages/core/scripts/build-compat-css.mjs`, zero runtime deps) invoked by `npm run build -w @claymo/core`:
 
@@ -326,34 +371,37 @@ Add a build-time CSS generator script (`packages/core/scripts/build-compat-css.m
 
 ---
 
-## 5. Milestone 4 (M4): Universal Platform Bridges — Web Components (`@claymo/elements`) & React (`@claymo/react`)
+## 5. Milestone 4 (M4): Universal Platform Bridges — Lit Web Components (`@claymo/elements`) & Framework Bridges (`@claymo/react`, Astro, Svelte, Solid)
 
 ### Goal
 
-Give Claymo true cross-framework and cross-platform reach so any TypeScript, React, Vue, Angular, Ionic/Capacitor, Tauri, Electron, or MPA app can adopt Claymo natively with full IDE types and MCP support.
+Give Claymo true cross-framework and cross-platform reach so any TypeScript, React, Vue, Angular, Ionic/Capacitor, Tauri, Electron, or MPA app can adopt Claymo natively with full IDE types and MCP support—combining a **Lit-powered Web Components library (`@claymo/elements`)** with first-class **framework bridges** (`@claymo/astro`, `@claymo/svelte`, `@claymo/solid`, and `@claymo/react`).
 
 ### Architectural Design
 
-#### 4.1 `@claymo/elements` — Light-DOM Custom Elements
+#### 4.1 `@claymo/elements` — Lit Light-DOM Web Components
 
-- **Why Light DOM (not Shadow DOM)?**
-  1. Single global `@claymo/core/claymo.css` stylesheet styles every element with zero style duplication or `::part()` boilerplate.
-  2. Native `<form>` submission, validation, `label[for]`, and `afterFormReset` work natively in all browsers (including older Safari without `ElementInternals` quirks).
-  3. Palette/theme/motion/finish inheritance (`data-palette`, `data-theme`, `data-motion`, `data-finish`) cascades naturally.
-  4. Zero FOUC on SSR/MPA: server HTML can render `<clay-button>` / `<clay-calendar>` directly and upgrade in place.
+- **Why Lit + Light DOM (not Shadow DOM)?**
+  1. **Lit (`lit`)** provides reactive property/attribute reflection, clean declarative templates (`html`), lifecycle hooks, `@lit-labs/ssr` support, and mature Custom Elements Manifest (`@custom-elements-manifest/analyzer`) tooling while `@claymo/core` itself remains zero-dependency.
+  2. **Light DOM (`createRenderRoot() { return this; }`)** preserves Claymo's core strengths:
+     - Single global `@claymo/core/claymo.css` stylesheet styles every element with zero style duplication or `::part()` boilerplate.
+     - Native `<form>` submission, validation, `label[for]`, and `afterFormReset` work natively across all browsers and Capacitor WebViews without `ElementInternals` quirks.
+     - Palette/theme/motion/finish/density inheritance (`data-palette`, `data-theme`, `data-motion`, `data-finish`, `data-density`) cascades naturally.
+     - Zero FOUC on SSR/MPA: server HTML can render `<clay-button>` / `<clay-calendar>` directly and hydrate/upgrade cleanly.
 - **Implementation pattern**:
-  - Thin base class `ClayElement<Options>` (~80 lines, zero runtime deps) extending `HTMLElement`:
-    - Maps observed kebab-case attributes + JS properties to core recipe options.
-    - For simple recipe components (`Button`, `Card`, `Chip`, `Alert`, `Badge`, `Paper`, `Typography`), synchronizes attributes/classes on its rendered child or host.
-    - For `ViewController<Options>` components (`Calendar`, `DatePicker`, `EventCalendar`, `SlotPicker`, `DataTable`, `Menu`, `Autocomplete`, `Select`, `Dialog`, `Drawer`, `Tabs`), delegates directly to `@claymo/core/behavior/*` `attach*` on `connectedCallback` and destroys on `disconnectedCallback`.
+  - Shared `ClayLitElement` base class extending `LitElement` with `createRenderRoot() { return this; }` and typed helpers mapping Lit reactive properties/attributes to `@claymo/core` recipes.
+  - For simple recipe components (`Button`, `Card`, `Chip`, `Alert`, `Badge`, `Paper`, `Typography`, `Container`, `Stack`, `Row`, `Grid`), renders semantic markup from `@claymo/core` recipes via Lit templates (or syncs host attributes/classes cleanly with slotted light-DOM children).
+  - For `ViewController<Options>` components (`Calendar`, `DatePicker`, `EventCalendar`, `SlotPicker`, `DataTable`, `Menu`, `Autocomplete`, `Select`, `Dialog`, `Drawer`, `Tabs`), delegates directly to `@claymo/core/behavior/*` `attach*` in `firstUpdated` / `updated` and tears down in `disconnectedCallback`.
   - Exports:
-    - `@claymo/elements` — classes + `defineAll()` registration helper.
+    - `@claymo/elements` — Lit element classes + `defineAll()` registration helper.
     - `@claymo/elements/define` — side-effect auto-registration of all `<clay-*>` tags.
     - `@claymo/elements/<component>` — per-component tree-shakeable entrypoints (e.g. `@claymo/elements/button`, `@claymo/elements/date-picker`).
     - `@claymo/elements/custom-elements.json` — Custom Elements Manifest (CEM) for VS Code, WebStorm, Storybook, Vue, and Angular IDE completions.
     - TypeScript JSX/template augmentation files for Vue (`@claymo/elements/vue`), Preact, and vanilla DOM (`HTMLElementTagNameMap`).
 
-#### 4.2 `@claymo/react` — React 18.3 / 19 Bridge
+#### 4.2 Framework Bridges (`@claymo/react` alongside Astro, Svelte 5, and Solid 2)
+
+Native framework bridges remain first-class alongside `@claymo/elements` so framework-idiomatic slots/snippets, SSR, RSC, and reactive bindings (`bind:value`, `bind:control`, refs) stay zero-friction:
 
 - **Structure**: Mirror `packages/solid/src/` (grouped modules: `actions.tsx`, `calendar.tsx`, `data-table.tsx`, `inputs.tsx`, `menu.tsx`, `overlays.tsx`, `surfaces.tsx`, `shared.ts`, `index.ts`).
 - **React idioms while honoring Claymo contracts**:
@@ -431,6 +479,12 @@ Ship the core mobile, PWA, and desktop app-shell components that give Claymo app
 - **`ContextMenu`** (`packages/core/src/menu.ts`, `packages/core/src/behavior/menu.ts`):
   - Wraps a target area and opens the existing `attachMenu` popup at pointer coordinates on desktop `contextmenu` and after a `500ms` touch long-press on mobile (with `triggerHaptic("medium")` and touch-move cancellation).
 
+#### 5.5 Responsive `AppBar` + `Navigation`
+
+- **Core (`packages/core/src/navigation.ts`, `packages/core/src/behavior/navigation.ts`, `packages/core/css/components/navigation.css`)**:
+  - Composes cleanly inside `AppBar` (`brand`, `Navigation`, and `actions` regions) with active route styling (`aria-current="page"` via `current` prop), keyboard navigation, and SSR progressive enhancement.
+  - Supports responsive collapse (`collapse="auto" | "mobile" | "none"`): collapses into an accessible mobile `Drawer` / overflow `Menu` below breakpoints or when horizontal space runs out, without causing layout flash on server render.
+
 ### File-by-File Change Map
 
 - Create: `packages/core/src/{navigation,command-palette,popover}.ts`, `packages/core/src/behavior/{bottom-sheet,command-palette,popover}.ts`, `packages/core/css/components/{navigation,command-palette}.css`, `packages/core/reference/{navigation,command-palette}.json` (+ per-bridge reference files), unit tests in `packages/core/src/*.test.ts`.
@@ -484,7 +538,13 @@ Close the most common real-world application UI gaps with sleek, tactile clay pr
 
 - **Core (`packages/core/src/file-upload.ts`, `packages/core/src/behavior/file-upload.ts`, `packages/core/css/components/input.css`)**:
   - Inset clay dropzone well wrapping a native `<input type="file">` (`accept`, `multiple`, `capture` for mobile camera in Capacitor/PWA).
-  - Client-side `maxSize` and `maxFiles` validation with localized error messages, drag-over clay elevation cue, and uploaded file list rendered with removable clay chips + optional `LinearProgress`.
+  - Client-side `maxSize` and `maxFiles` validation with localized error messages, external `error` and `loading` upload feedback states, single-file replace/remove actions, drag-over clay elevation cue, and uploaded file list rendered with removable clay chips + optional `LinearProgress`. Network transport and storage remain outside the component.
+
+#### 6.6 Selectable `Table` Rows
+
+- **Core (`packages/core/src/display.ts`, `packages/core/src/behavior/display.ts`, `packages/core/css/components/display.css`)**:
+  - Extends `Table` (not only `DataTable`) with `selectionMode?: "single" | "multiple"`, `selectedKeys` / `defaultSelectedKeys`, and `onSelectionChange` (`clay-selection-change`) for custom table markup.
+  - Uses stable `data-row-key` attributes on `<tr>`, keyboard navigation and Space/Enter activation, selected/hovered/focused row states, and automatically ignores clicks originating from nested interactive controls (`a`, `button`, `input`, `select`, `textarea`, `summary`, `[data-clay-row-ignore]`).
 
 ### File-by-File Change Map
 
@@ -514,7 +574,8 @@ Complete the component catalog for full-featured web and mobile apps, close rema
 3. **`Breadcrumbs`** (`packages/core/src/navigation.ts`, `packages/core/css/components/navigation.css`):
    - Semantic `<nav aria-label="Breadcrumb"><ol>`, `maxItems` collapse pill (expanding on click), custom separator, `aria-current="page"` on final item, horizontal truncation at 320px.
 4. **`Pagination`** (`packages/core/src/navigation.ts`, `packages/core/css/components/navigation.css`):
-   - Standalone pagination bar extracted cleanly so `DataTable` and arbitrary lists/feeds share one accessible pagination recipe (`count`, `page`, `siblingCount`, `boundaryCount`, `showFirstButton`, `showLastButton`, RTL mirrored prev/next icons).
+   - Standalone pagination bar extracted cleanly so `DataTable` and arbitrary lists/feeds share one accessible pagination recipe (`count`, `page`, `siblingCount`, `boundaryCount`, `showFirstButton`, `showLastButton`, `showJump`, RTL mirrored prev/next icons).
+   - Supports both **server-rendered link navigation (`href={(page) => url}` / works without JavaScript)** and controlled interactive state; as an independent leaf component, may be pulled forward ahead of M7 after M3 tokens land.
 5. **`Stepper`** (`packages/core/src/navigation.ts`, `packages/core/css/components/navigation.css`):
    - Horizontal/vertical multi-step progress indicator (`steps`, `activeStep`, `orientation`, `interactive`, `completed`/`error` states with non-color icon cues).
 6. **`AvatarGroup`** (`packages/core/src/display.ts`, `packages/core/css/components/display.css`):

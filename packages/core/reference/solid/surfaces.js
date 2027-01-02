@@ -494,4 +494,25 @@ export default function Example() {
       },
     ],
   },
+  VisuallyHidden: {
+    content: ["children: screen-reader text or a focusable skip link."],
+    events: ["No component events; native attributes and handlers are forwarded."],
+    examples: [
+      {
+        title: "Live status announcement and skip link",
+        source: `import { VisuallyHidden } from "@claymo/solid";
+
+export default function Example() {
+  return (
+    <>
+      <VisuallyHidden as="div" focusable>
+        <a href="#main-content">Skip to main content</a>
+      </VisuallyHidden>
+      <VisuallyHidden role="status">12 results updated.</VisuallyHidden>
+    </>
+  );
+}`,
+      },
+    ],
+  },
 };

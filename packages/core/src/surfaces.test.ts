@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { accordionRecipe, cardElevation, typographyTag } from "./surfaces.ts";
+import { accordionRecipe, cardElevation, typographyTag, visuallyHiddenRecipe } from "./surfaces.ts";
 
 test("Accordion is collapsed unless an initial state was requested", () => {
   assert.equal(accordionRecipe({}).open, false);
@@ -42,4 +42,32 @@ test("Card raised increases the default but keeps explicit elevations including 
   assert.equal(cardElevation(undefined, true), 2);
   assert.equal(cardElevation(0, true), 0);
   assert.equal(cardElevation(3, false), 3);
+});
+
+test("Accordion exposes variant and size attributes with sensible defaults", () => {
+  assert.deepEqual(accordionRecipe({}).rootAttrs, {
+    "data-variant": "contained",
+    "data-size": "medium",
+  });
+  assert.deepEqual(accordionRecipe({ variant: "plain", size: "small" }).rootAttrs, {
+    "data-variant": "plain",
+    "data-size": "small",
+  });
+  assert.deepEqual(accordionRecipe({ variant: "flush", size: "small" }).rootAttrs, {
+    "data-variant": "flush",
+    "data-size": "small",
+  });
+});
+
+test("VisuallyHidden maps focusable and native tag options", () => {
+  assert.deepEqual(visuallyHiddenRecipe(), {
+    tag: "span",
+    className: "clay-sr-only",
+    attrs: { "data-focusable": undefined },
+  });
+  assert.deepEqual(visuallyHiddenRecipe({ as: "div", focusable: true }), {
+    tag: "div",
+    className: "clay-sr-only clay-sr-only--focusable",
+    attrs: { "data-focusable": "" },
+  });
 });

@@ -75,6 +75,7 @@ export function Button(props: ButtonProps) {
     "loadingPosition",
     "disableElevation",
     "inflated",
+    "wrap",
     "motion",
     "class",
     "icon",

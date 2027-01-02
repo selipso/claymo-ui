@@ -15,11 +15,13 @@ import {
   accordionRecipe,
   cardElevation,
   typographyTag,
+  visuallyHiddenRecipe,
   type AccordionOptions,
   type AppBarOptions,
   type CardOptions,
   type DividerOptions,
   type TypographyOptions,
+  type VisuallyHiddenOptions,
 } from "@claymo/core/surfaces";
 import { callHandler, omit } from "./shared.js";
 
@@ -149,6 +151,8 @@ export function Accordion(props: AccordionProps) {
     "expanded",
     "defaultExpanded",
     "disabled",
+    "variant",
+    "size",
     "summary",
     "onChange",
     "onToggle",
@@ -158,7 +162,12 @@ export function Accordion(props: AccordionProps) {
   ]);
   const [expanded, setExpanded] = createSignal(untrack(() => props.defaultExpanded ?? false));
   const recipe = createMemo(() =>
-    accordionRecipe({ expanded: props.expanded ?? expanded(), disabled: props.disabled }),
+    accordionRecipe({
+      expanded: props.expanded ?? expanded(),
+      disabled: props.disabled,
+      variant: props.variant,
+      size: props.size,
+    }),
   );
   let summary!: HTMLElement;
   onSettled(() => attachAccordion(summary.parentElement as HTMLDetailsElement));
@@ -184,6 +193,7 @@ export function Accordion(props: AccordionProps) {
   return (
     <details
       {...rest}
+      {...recipe().rootAttrs}
       class={["clay-accordion", props.class]}
       data-motion={props.motion}
       open={recipe().open}
@@ -244,6 +254,7 @@ export function Typography(props: TypographyProps) {
     "color",
     "gutterBottom",
     "noWrap",
+    "tabular",
     "align",
     "class",
     "children",
@@ -258,11 +269,27 @@ export function Typography(props: TypographyProps) {
       data-variant={props.variant ?? "body1"}
       data-gutter-bottom={flag(props.gutterBottom)}
       data-no-wrap={flag(props.noWrap)}
+      data-tabular={flag(props.tabular)}
       data-tcolor={props.color ?? "inherit"}
       data-align={props.align ?? "inherit"}
     >
       {props.children}
     </Text>
+  );
+}
+
+export type VisuallyHiddenProps = JSX.HTMLAttributes<HTMLElement> & VisuallyHiddenOptions;
+
+export function VisuallyHidden(props: VisuallyHiddenProps) {
+  const rest = omit(props, ["as", "focusable", "class", "children"]);
+  const recipe = createMemo(() =>
+    visuallyHiddenRecipe({ as: props.as, focusable: props.focusable }),
+  );
+  const Tag = dynamic(() => recipe().tag);
+  return (
+    <Tag {...rest} {...recipe().attrs} class={[recipe().className, props.class]}>
+      {props.children}
+    </Tag>
   );
 }
 

@@ -8,6 +8,57 @@ export * from "./select.ts";
 export * from "./suggestions.ts";
 export { afterFormReset };
 
+export type TextControl = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+
+function readSelection(control: TextControl): {
+  start: number;
+  end: number;
+  direction: "forward" | "backward" | "none" | undefined;
+} | null {
+  if (!("setSelectionRange" in control) || typeof control.setSelectionRange !== "function") {
+    return null;
+  }
+  try {
+    const start = control.selectionStart;
+    const end = control.selectionEnd;
+    if (start === null || end === null) return null;
+    return {
+      start,
+      end,
+      direction: control.selectionDirection ?? undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Sync a controlled native form element's value without unnecessary assignments, preserving and
+ * clamping cursor selection and scroll position while the control is focused.
+ */
+export function syncControlValue(control: TextControl, nextValue: string): void {
+  if (control.value === nextValue) return;
+  const focused = control.ownerDocument?.activeElement === control;
+  const selection = focused ? readSelection(control) : null;
+  const scrollTop = focused && typeof control.scrollTop === "number" ? control.scrollTop : null;
+  const scrollLeft = focused && typeof control.scrollLeft === "number" ? control.scrollLeft : null;
+
+  control.value = nextValue;
+
+  if (focused && selection && "setSelectionRange" in control) {
+    const max = nextValue.length;
+    const start = Math.min(selection.start, max);
+    const end = Math.min(selection.end, max);
+    try {
+      control.setSelectionRange(start, end, selection.direction);
+    } catch {
+      // Some input types disallow programmatic selection ranges.
+    }
+    if (scrollTop !== null) control.scrollTop = scrollTop;
+    if (scrollLeft !== null) control.scrollLeft = scrollLeft;
+  }
+}
+
 export const upgradeSliders = disposableUpgrader<HTMLElement>("[data-clay-slider]", (root) => {
   const input = root.querySelector<HTMLInputElement>(".clay-slider__input");
   if (!input) return;
